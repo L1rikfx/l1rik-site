@@ -72,6 +72,7 @@ body.hide .money{filter:blur(7px)}
 th .srt{all:unset;cursor:pointer;font-weight:600;color:var(--mut)}th .srt:hover{color:var(--txt)}th .srt:focus-visible{outline:2px solid var(--pur);border-radius:4px}th[aria-sort=ascending] .srt,th[aria-sort=descending] .srt{color:var(--pur)}
 svg text{font-family:Inter,sans-serif}
 @media (max-width:900px){[style*="span 2"]{grid-column:auto!important}main{padding:16px}nav.side{max-width:none;flex-basis:100%;flex-direction:row;flex-wrap:wrap}.brand{width:100%;padding-bottom:8px}.kv{font-size:20px}.card svg[viewBox$="220"],.card svg[viewBox$="160"]{height:auto!important}}
+@media(max-width:900px){nav.side{flex-wrap:nowrap;overflow-x:auto;padding:8px 10px;gap:4px;position:sticky;top:0;z-index:20;-webkit-overflow-scrolling:touch;scrollbar-width:none}nav.side::-webkit-scrollbar{display:none}nav.side .ng,nav.side .brand,nav.side>div[style*="flex:1"]{display:none}nav.side button{flex:0 0 auto;white-space:nowrap;padding:9px 12px}}
 </style>
 </head>
 <body>
