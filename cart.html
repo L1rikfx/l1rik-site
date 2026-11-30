@@ -30,7 +30,8 @@ h1{font-size:34px;margin:10px 0 18px}
 label{display:block;margin:12px 0}label small{display:block;color:var(--mut);margin-bottom:6px}
 input[type=email],input[type=text]{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:#070b1a;color:var(--ink);padding:0 14px;font:inherit}
 .err{color:var(--red);min-height:22px;font-size:14px}
-.note{color:var(--mut);font-size:13px}
+.note{color:var(--mut);font-size:14px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 16px;counter-reset:s}.steps li{counter-increment:s;flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut)}.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;font-weight:700;margin-right:8px}.steps li:first-child{color:var(--ink)}
 </style>
 <link rel="stylesheet" href="/site.css">
 </head>
@@ -42,44 +43,63 @@ input[type=email],input[type=text]{width:100%;height:46px;border-radius:12px;bor
 </header>
 <main>
  <h1 data-k="h">Your cart</h1>
+ <ol class="steps" aria-label="Steps"><li data-k="s1">Choose robot and plan</li><li data-k="s2">Sign in with email</li><li data-k="s3">Pay with crypto</li><li data-k="s4">Receive the robot and setup guide</li></ol>
  <div id="list"></div>
+ <section class="card" id="vpsc" hidden></section>
  <section class="card" id="payc" hidden>
   <b data-k="ph">Checkout</b>
   <p class="note" data-k="pn">The whole cart is paid at once on the secure crypto payment page (NOWPayments). You need to sign in first (email code, no password).</p>
   <form id="f">
-   <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" name="acc" required style="width:20px;height:20px;margin-top:2px;flex:none"><small data-k="facc">I have read and accept the <a href="/terms.html" target="_blank">Terms of sale</a> and <a href="/privacy.html" target="_blank">Privacy policy</a>, and I understand that trading carries a high risk of loss.</small></label>
+   <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" name="acc" required style="width:20px;height:20px;margin-top:2px;flex:none"><small data-k="facc"></small></label>
    <p class="err" id="e" role="alert"></p>
    <div class="row" id="paybtns"></div>
-   <p class="note" data-k="fag">Digital product: no refund after delivery.</p>
+   <p class="note" data-k="fag"></p>
   </form>
  </section>
+ <p class="note" data-k="help"></p>
 </main>
 </div>
+<script src="/l1cart.js"></script>
 <script>
-{const API='https://api.l1rik.com/api/pay/',NM={falcon:'L1rik Falcon',strix:'L1rik Strix'};let P={falcon:499,strix:299};/* fallback prices: keep equal to index.html / Cloudflare PRICE_* */
-const T={en:{h:'Your cart',ph:'Checkout',pn:'The whole cart is paid at once on the secure crypto payment page (NOWPayments). You need to sign in first (email code, no password).',fem:'Email — the robot will be sent here',ftg:'Telegram username (optional)',fag:'Digital product: no refund after delivery.',empty:'Your cart is empty.',back:'Choose a robot',rm:'Remove',tot:'Total',pay:'Pay',em:'Please enter a valid email.',tg:'Telegram username: 4–32 letters, digits or _.',acc:'Please confirm that you accept the Terms of sale and Privacy policy.',wait:'Opening payment page…',gw:'Payment page is not available right now. Please try again later or buy in our Telegram bot:',lim:'Too many attempts. Please try again in an hour.',soon:'Coming soon',lic:'Licence for one MT5 account'},
-ru:{h:'Ваша корзина',ph:'Оформление',pn:'Вся корзина оплачивается одним платежом на защищённой странице криптооплаты (NOWPayments). Сначала нужно войти (код на email, без пароля).',fem:'Email — сюда придёт робот',ftg:'Telegram username (необязательно)',fag:'Цифровой товар: возврат после выдачи невозможен.',empty:'Корзина пуста.',back:'Выбрать робота',rm:'Удалить',tot:'Итого',pay:'Оплатить',em:'Введите корректный email.',tg:'Telegram username: 4–32 буквы, цифры или _.',acc:'Подтвердите, что вы принимаете Условия продажи и Политику конфиденциальности.',wait:'Открываем страницу оплаты…',gw:'Страница оплаты сейчас недоступна. Попробуйте позже или купите в нашем Telegram-боте:',lim:'Слишком много попыток. Попробуйте через час.',soon:'Скоро',lic:'Лицензия на один счёт MT5'}};
+{const API='https://api.l1rik.com/api/pay/',Q=window.L1C;
+const T={en:{h:'Your cart',s1:'Choose robot and plan',s2:'Sign in with email',s3:'Pay with crypto',s4:'Receive the robot and setup guide',ph:'Checkout',pn:'The whole cart is paid at once on the secure crypto payment page (NOWPayments). You need to sign in first (email code, no password).',
+ facc:'I have read and accept the <a href="/terms.html" target="_blank">Terms of sale</a> and <a href="/privacy.html" target="_blank">Privacy policy</a>, and I understand that trading carries a high risk of loss.',
+ fag:'Refunds: full refund if the robot is not delivered within 24 hours of payment; partial refund if a technical problem is not solved within 10 business days. Details in the <a href="/terms.html#refund" target="_blank">Terms of sale</a>.',
+ help:'Questions or a payment problem? Write to <a href="mailto:support@l1rik.com">support@l1rik.com</a> or <a href="https://t.me/l1rikcontrolbot" target="_blank" rel="noopener">@l1rikcontrolbot</a>.',
+ empty:'Your cart is empty.',back:'Choose a robot',rm:'Remove',tot:'Total',pay:'Pay',plan:'Plan',assets:'XAUUSD · BTCUSD · ETHUSD',bonus:'Bonus: Telegram reports and site dashboard',life:'Free VPS setup and VPS alerts included',
+ combo:'Falcon and Strix with the same plan are charged at the bundle price.',save:'You save',vpsh:'VPS setup service',vpsp:'We install the robot on your VPS server, set it up and connect Telegram. VPS alerts included. The VPS server itself is rented and paid by you.',vpsadd:'Add',vpsfree:'Included free with your lifetime plan.',
+ acc:'Please confirm that you accept the Terms of sale and Privacy policy.',wait:'Opening payment page…',gw:'Payment page is not available right now. Please try again later or write to',lim:'Too many attempts. Please try again in an hour.',upd:'Online checkout is being updated. Please try again in a little while or write to'},
+ru:{h:'Ваша корзина',s1:'Выберите робота и тариф',s2:'Войдите по email',s3:'Оплатите криптовалютой',s4:'Получите робота и инструкцию',ph:'Оформление',pn:'Вся корзина оплачивается одним платежом на защищённой странице криптооплаты (NOWPayments). Сначала нужно войти (код на email, без пароля).',
+ facc:'Я прочитал(а) и принимаю <a href="/terms.html" target="_blank">Условия продажи</a> и <a href="/privacy.html" target="_blank">Политику конфиденциальности</a> и понимаю, что торговля связана с высоким риском потерь.',
+ fag:'Возврат: полный, если робот не доставлен в течение 24 часов после оплаты; частичный, если техническая проблема не решена за 10 рабочих дней. Подробно — в <a href="/terms.html#refund" target="_blank">Условиях продажи</a>.',
+ help:'Вопросы или проблема с оплатой? Пишите на <a href="mailto:support@l1rik.com">support@l1rik.com</a> или в <a href="https://t.me/l1rikcontrolbot" target="_blank" rel="noopener">@l1rikcontrolbot</a>.',
+ empty:'Корзина пуста.',back:'Выбрать робота',rm:'Удалить',tot:'Итого',pay:'Оплатить',plan:'Тариф',assets:'XAUUSD · BTCUSD · ETHUSD',bonus:'Бонус: отчёты в Telegram и панель на сайте',life:'Бесплатная настройка VPS и VPS-оповещения',
+ combo:'Falcon и Strix с одинаковым тарифом считаются по цене комплекта.',save:'Экономия',vpsh:'Настройка VPS',vpsp:'Мы установим робота на ваш VPS-сервер, настроим его и подключим Telegram. VPS-оповещения включены. Сам VPS-сервер вы арендуете и оплачиваете сами.',vpsadd:'Добавить',vpsfree:'Бесплатно входит в ваш пожизненный тариф.',
+ acc:'Подтвердите, что вы принимаете Условия продажи и Политику конфиденциальности.',wait:'Открываем страницу оплаты…',gw:'Страница оплаты сейчас недоступна. Попробуйте позже или напишите',lim:'Слишком много попыток. Попробуйте через час.',upd:'Онлайн-оплата обновляется. Попробуйте немного позже или напишите'}};
 let L='en';try{L=localStorage.getItem('l1lang')||'en'}catch(e){}if(!T[L])L='en';
-const get=()=>{try{return JSON.parse(localStorage.getItem('l1cart')||'[]').filter(x=>NM[x])}catch(e){return[]}},put=c=>{try{localStorage.setItem('l1cart',JSON.stringify(c))}catch(e){}};
-const $=s=>document.querySelector(s),f=$('#f'),er=$('#e');
-function draw(){const m=T[L],c=get();document.documentElement.lang=L;document.querySelectorAll('[data-k]').forEach(e=>{const v=m[e.dataset.k];if(v!=null)e.innerHTML=v.replace('Terms of sale','<a href="/terms.html" target="_blank">Terms of sale</a>')});
- if(L=='ru')$('[data-k=facc]').innerHTML='Я прочитал(а) и принимаю <a href="/terms.html" target="_blank">Условия продажи</a> и <a href="/privacy.html" target="_blank">Политику конфиденциальности</a> и понимаю, что торговля связана с высоким риском потерь.';
- else $('[data-k=facc]').innerHTML='I have read and accept the <a href="/terms.html" target="_blank">Terms of sale</a> and <a href="/privacy.html" target="_blank">Privacy policy</a>, and I understand that trading carries a high risk of loss.';
+const $=s=>document.querySelector(s),f=$('#f'),er=$('#e'),BOT=' <a href="https://t.me/l1rikcontrolbot" target="_blank" rel="noopener">@l1rikcontrolbot</a>';
+function draw(){const m=T[L],c=Q.get(),P=Q.C.plans,PN=Q.PN[L];document.documentElement.lang=L;document.querySelectorAll('[data-k]').forEach(e=>{const v=m[e.dataset.k];if(v!=null)e.innerHTML=v});
  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l==L));
- if(!c.length){$('#list').innerHTML='<section class="card"><p>'+m.empty+'</p><a class="btn" href="/#robots">'+m.back+'</a></section>';$('#payc').hidden=true;return}
- let t=0,h='<section class="card">';for(const x of c){const v=P[x];t+=v||0;h+='<div class="it" style="padding:8px 0"><div><b>'+NM[x]+'</b><div class="mut">'+m.lic+'</div></div><div class="row"><b>'+(v?'$'+v:m.soon)+'</b><button class="btn gh" type="button" data-rm="'+x+'">'+m.rm+'</button></div></div>'}
- h+='<div class="tot"><span>'+m.tot+'</span><span>$'+t+'</span></div></section>';$('#list').innerHTML=h;$('#payc').hidden=false;
- $('#paybtns').innerHTML='<button class="btn" type="button" data-pay="1"'+(c.every(x=>P[x])?'':' disabled')+'>'+m.pay+' $'+t+'</button>'}
+ if(!c.items.length){$('#list').innerHTML='<section class="card"><p>'+m.empty+'</p><a class="btn" href="/#robots">'+m.back+'</a></section>';$('#payc').hidden=$('#vpsc').hidden=true;return}
+ const life=Q.life(c);let h='<section class="card">';
+ for(const x of c.items){const v=P[x.r][x.p],sv=x.r=='combo'?P.falcon[x.p]+P.strix[x.p]-v:0;
+  h+='<div class="it" style="padding:10px 0"><div><b>'+Q.NM[x.r]+'</b><div class="mut">'+m.plan+': '+PN[x.p]+' · '+m.assets+'</div><div class="mut">'+m.bonus+'</div>'+(x.p=='life'?'<div class="mut" style="color:var(--grn)">'+m.life+'</div>':'')+(sv?'<div class="mut" style="color:var(--grn)">'+m.save+' $'+sv+'</div>':'')+'</div><div class="row"><b>$'+v+'</b><button class="btn gh" type="button" data-rm="'+x.r+'">'+m.rm+'</button></div></div>'}
+ if(c.vps&&!life)h+='<div class="it" style="padding:10px 0"><div><b>'+m.vpsh+'</b></div><div class="row"><b>$'+Q.C.vps+'</b><button class="btn gh" type="button" data-rm="vps">'+m.rm+'</button></div></div>';
+ const t=Q.total(c);h+='<div class="tot"><span>'+m.tot+'</span><span>$'+t+'</span></div>'+(c.items.some(x=>x.r=='combo')?'<p class="note">'+m.combo+'</p>':'')+'</section>';$('#list').innerHTML=h;
+ const vc=$('#vpsc');vc.hidden=false;vc.innerHTML='<div class="it"><div><b>'+m.vpsh+'</b><p class="note" style="margin:6px 0 0">'+m.vpsp+'</p></div>'+(life?'<span class="mut" style="color:var(--grn)">'+m.vpsfree+'</span>':c.vps?'':'<div class="row"><b>$'+Q.C.vps+'</b><button class="btn gh" type="button" data-vps="1">'+m.vpsadd+'</button></div>')+'</div>';
+ $('#payc').hidden=false;$('#paybtns').innerHTML='<button class="btn" type="button" data-pay="1">'+m.pay+' $'+t+'</button>';Q.badge()}
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
  if(b.dataset.l){L=b.dataset.l;try{localStorage.setItem('l1lang',L)}catch(e){}draw();return}
- if(b.dataset.rm){put(get().filter(x=>x!=b.dataset.rm));draw();return}
- if(b.dataset.pay){const m=T[L],items=get(),cur=items[0];
+ if(b.dataset.rm){const c=Q.get();if(b.dataset.rm=='vps')c.vps=false;else c.items=c.items.filter(x=>x.r!=b.dataset.rm);Q.put(c);draw();return}
+ if(b.dataset.vps){const c=Q.get();c.vps=true;Q.put(c);draw();return}
+ if(b.dataset.pay){const m=T[L],c=Q.get();
   if(!f.acc.checked){er.textContent=m.acc;return}
+  if(!Q.C.live){er.innerHTML=m.upd+BOT;return}
   er.textContent=m.wait;b.disabled=true;
-  try{const r=await fetch(API+'create',{method:'POST',headers:{'content-type':'application/json'},credentials:'include',body:JSON.stringify({robots:items,accept:true})}),j=await r.json().catch(()=>({}));if(r.status==401){location.href='/login.html?next=/cart.html';return}
-   if(j.url){put([]);location.href=j.url;return}er.textContent=r.status==429?m.lim:m.gw}
-  catch(x){er.innerHTML=m.gw+' <a href="https://t.me/l1rikcontrolbot?start=buy_'+cur+'" target="_blank" rel="noopener">@l1rikcontrolbot</a>'}b.disabled=false}});
-draw();fetch(API+'prices',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&typeof j=='object'){P=j;draw()}}).catch(()=>{});}
+  try{const r=await fetch(API+'create',{method:'POST',headers:{'content-type':'application/json'},credentials:'include',body:JSON.stringify({items:c.items,vps:c.vps,accept:true})}),j=await r.json().catch(()=>({}));if(r.status==401){location.href='/login.html?next=/cart.html';return}
+   if(j.url){Q.put({items:[],vps:false});location.href=j.url;return}er.innerHTML=r.status==429?m.lim:j.error=='update'?m.upd+BOT:m.gw+BOT}
+  catch(x){er.innerHTML=m.gw+BOT}b.disabled=false}});
+draw();Q.load(draw);}
 </script>
 </body>
 </html>
