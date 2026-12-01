@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L1rik — Backtest results</title>
+<meta name="description" content="L1rik — Automated trading robots for MetaTrader 5: gold and crypto.">
+<meta name="theme-color" content="#070b1a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="L1rik">
+<meta property="og:url" content="https://l1rik.com/results.html">
+<meta property="og:title" content="L1rik — MT5 Trading Robots for Gold and Crypto">
+<meta property="og:description" content="L1rik Falcon and L1rik Strix: MetaTrader 5 robots for XAUUSD, BTCUSD and ETHUSD. Backtests with Monte Carlo checks. Crypto payment.">
+<meta property="og:image" content="https://l1rik.com/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="L1rik">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, confident, small. IDEA: a trading terminal at night. COLOUR: deep navy, violet accent, green/red ticks. TYPE: system sans. */
+.cartb{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}.cartb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#cartn{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--grn);color:#071018;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}#cartn[hidden]{display:none}.hdr{display:flex;align-items:center;gap:10px}
+:root{--bg:#070b1a;--card:#0e1530;--line:#232c52;--ink:#eef2ff;--mut:#8e9ac0;--acc:#7c5cff;--acc2:#a78bfa;--grn:#26d086}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(1200px 600px at 80% -10%,#2a1f6b55,transparent),var(--bg);color:var(--ink);
+ font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+.wrap{width:min(1100px,100%);margin:0 auto;padding:22px max(4vw,16px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:24px;letter-spacing:.2px;color:var(--ink);text-decoration:none}.logo span{color:var(--acc2)}.logo svg{width:36px;height:36px;flex:none}
+#splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+ background:radial-gradient(600px 400px at 50% 40%,#2a1f6b88,transparent),var(--bg);animation:sOut .45s ease 1.25s forwards}
+#splash svg{width:min(28vw,120px);height:auto;filter:drop-shadow(0 18px 50px #7c5cff66);animation:sIn .7s cubic-bezier(.2,.8,.2,1.2) both}
+#splash b{font-size:clamp(26px,6vw,36px);letter-spacing:.5px;opacity:0;animation:sTx .5s ease .35s forwards}#splash b span{color:var(--acc2)}
+@keyframes sIn{from{transform:scale(.6) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes sTx{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes sOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{animation:sOut .2s ease .4s forwards}#splash svg,#splash b{animation:none;opacity:1}}
+.lang{display:flex;gap:6px}.lang button{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:9px;
+ padding:7px 11px;font:600 13px inherit;cursor:pointer;min-width:44px;min-height:36px}.lang button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;padding-block:clamp(30px,7vw,90px)}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.05;text-wrap:balance}h1 em{font-style:normal;color:var(--acc2)}
+.lead{color:var(--mut);font-size:18px;margin:18px 0 26px;max-width:34em}
+.pills{display:flex;flex-wrap:wrap;gap:8px}.pill{border:1px solid var(--line);background:#0e153099;border-radius:999px;padding:7px 14px;font-size:14px}
+.soon{display:inline-flex;align-items:center;gap:8px;margin-top:28px;background:linear-gradient(90deg,#5b3fe0,#8b5cf6);
+ border-radius:12px;padding:12px 18px;font-weight:700}.soon i{width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 0 #26d08680;animation:p 2s infinite}
+@keyframes p{70%{box-shadow:0 0 0 10px #26d08600}100%{box-shadow:0 0 0 0 #26d08600}}
+@media (prefers-reduced-motion:reduce){.soon i{animation:none}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 30px 80px #0008}
+.panel .t{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-bottom:10px}
+svg{width:100%;height:auto;display:block}
+.rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.rows div{background:#0a1029;border:1px solid var(--line);border-radius:12px;padding:10px}.rows b{display:block;font-size:15px}.rows small{color:var(--mut);font-size:12px}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px;align-items:center}.btns .soon{margin-top:0}
+.cta{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--acc2);color:var(--ink);text-decoration:none;border-radius:12px;padding:11px 18px;font-weight:700}
+.cta:hover{background:#7c5cff22}
+.sec{padding-block:clamp(36px,6vw,70px);border-top:1px solid var(--line)}
+.sec h2{font-size:clamp(26px,3.4vw,36px);line-height:1.15;margin-bottom:10px;text-wrap:balance}
+.sec .sub{color:var(--mut);max-width:44em;margin-bottom:26px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card b{display:block;font-size:17px;margin-bottom:6px}.card p{color:var(--mut);font-size:15px}
+.bt{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.tag{display:inline-block;background:#f5b94222;color:#f5c66b;border:1px solid #f5b94255;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:700;margin-bottom:12px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:190px;margin:8px 0 6px;border-bottom:1px solid var(--line)}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.bars i{display:block;width:100%;max-width:46px;background:linear-gradient(180deg,var(--acc2),var(--acc));border-radius:6px 6px 0 0}
+.bars em{font-style:normal;font-size:12px;color:var(--ink);margin-bottom:4px;white-space:nowrap}
+.yrs{display:flex;gap:10px}.yrs span{flex:1;text-align:center;font-size:12px;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.stats div{background:#0a1029;border:1px solid var(--line);border-radius:12px;padding:10px}.stats b{display:block;font-size:18px}.stats small{color:var(--mut);font-size:12px}
+.note{color:var(--mut);font-size:13px;margin-top:12px}
+.warn{margin-top:18px;background:#0e1530;border:1px solid #f5b94255;border-left:4px solid #f5b942;border-radius:12px;padding:14px 16px;font-size:15px}
+.contact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:720px}
+.contact a{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;color:var(--ink);text-decoration:none}
+.contact a:hover{border-color:var(--acc2)}.contact small{display:block;color:var(--mut);font-size:13px}.contact b{font-size:18px}
+.mo{margin-bottom:14px}.mo .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:9px;padding:7px 12px;font:600 13px inherit;cursor:pointer;min-height:36px}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.mstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.mstats div{background:#0a1029;border:1px solid var(--line);border-radius:12px;padding:10px}.mstats b{display:block;font-size:18px}.mstats small{color:var(--mut);font-size:12px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:12px}
+.mgrid div{border-radius:10px;padding:7px 8px;border:1px solid var(--line);background:#0a1029}.mgrid small{display:block;color:var(--mut);font-size:11px}
+.mgrid b{font-size:14px}.mgrid .p b{color:var(--grn)}.mgrid .n b{color:#ff6b7a}.mgrid i{font-style:normal;font-size:11px;color:var(--mut)}
+@media(max-width:600px){.mstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bt{grid-template-columns:1fr}}
+@media(max-width:760px){main{grid-template-columns:1fr;gap:28px}.lead{font-size:17px}.contact{grid-template-columns:1fr}}
+@media(max-width:480px){.cards{grid-template-columns:1fr}.bars{gap:5px}.bars em{font-size:10px}}
+.prod{grid-template-columns:repeat(2,minmax(0,1fr))}.pn{display:block;font-size:20px;margin-bottom:6px}.pr{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.pr small{color:var(--mut)}.buy{width:100%;justify-content:center;background:var(--acc);border-color:var(--acc);color:#fff}.pay{margin-top:14px}@media(max-width:700px){.prod{grid-template-columns:1fr}}
+.tgl{display:block;text-align:center;margin-top:10px;color:var(--mut);font-size:14px}dialog#buyd{margin:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(420px,92vw)}dialog#buyd::backdrop{background:#000a}#buyf{position:relative;display:grid;gap:12px}#buyf label{display:grid;gap:5px}#buyf small{color:var(--mut)}#buyf input{background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px;font:inherit}#buyf .x{position:absolute;top:-10px;right:-8px;background:none;border:0;color:var(--mut);font-size:26px;cursor:pointer}#buyf .buy{background:var(--acc);border-color:var(--acc);color:#fff;justify-content:center;font:700 15px inherit;cursor:pointer}.err{color:#ff7a7a;min-height:1em;margin:0}.paid{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--grn);color:#062;padding:14px 18px;border-radius:12px;font-weight:600;max-width:92vw;z-index:9}
+.fl a{color:var(--mut)}.note a{color:var(--acc2)}
+
+/* v2 skin: big tight headings, pill buttons, sticky blurred header, flat dark cards */
+:root{--bg:#06070d;--card:#0a0c15;--line:#1c2131;--ink:#f3f4f8;--mut:#b3b8c8;--mut2:#7d8399;--acc:#7c5dff;--acc2:#a48bff;--grn:#00d084}
+body{background:radial-gradient(900px 520px at 70% -8%,#7c5dff26,transparent 70%),var(--bg);font-family:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{width:min(1320px,100%);padding:0 clamp(16px,3vw,40px)}
+.topbar{position:sticky;top:0;z-index:20;background:#06070dcc;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #f3f4f80f}
+header{height:64px;gap:24px}
+.logo{font-size:17px;font-weight:600;letter-spacing:-.02em;gap:9px}.logo svg{width:28px;height:28px}
+.nav{display:flex;gap:26px;margin-right:auto;margin-left:18px}.nav a{color:var(--mut);text-decoration:none;font-size:14px}.nav a:hover{color:var(--ink)}
+.hdr{display:flex;align-items:center;gap:10px}
+.lang{gap:4px}.lang button{border-radius:999px;border-color:#f3f4f81f;min-width:40px;min-height:32px;padding:0 10px;font:600 12px Geist,sans-serif;color:var(--mut)}
+.lang button.on{background:#f3f4f814;border-color:#f3f4f833;color:var(--ink)}
+.hcta{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:999px;background:var(--acc);color:#fff;text-decoration:none;font-size:13px;font-weight:500}
+main{display:block;padding-block:clamp(48px,9vw,120px) clamp(40px,6vw,80px)}
+main>.panel{display:none}
+h1{font-size:clamp(44px,7.4vw,104px);font-weight:600;line-height:.94;letter-spacing:-.055em;max-width:13ch}
+h1 em{color:var(--acc)}
+.lead{font-size:clamp(16px,1.4vw,19px);color:var(--mut);max-width:40em;margin:28px 0 30px;line-height:1.55}
+.pills{gap:8px}.pill{border-color:#f3f4f81f;background:transparent;color:var(--mut);font-size:13px;padding:6px 12px}
+.btns{gap:12px;margin-top:34px}
+.cta,.soon,.buy{height:52px;padding:0 26px;border-radius:999px;font-size:16px;font-weight:500;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btns .cta{background:var(--acc);border:1px solid var(--acc);color:#fff}.btns .cta:hover{background:#6b4cf0}
+.soon{background:transparent;border:1px solid #f3f4f81f;color:var(--ink);font-weight:500;height:auto;min-height:52px;padding:10px 22px}
+.sec{border-top:0;padding-block:clamp(64px,9vw,104px) 0}
+.sec h2{font-size:clamp(32px,5.2vw,72px);font-weight:600;line-height:1;letter-spacing:-.05em;margin-bottom:18px;max-width:18ch}
+.sec .sub{font-size:clamp(16px,1.3vw,18px);color:var(--mut);margin-bottom:36px}
+.card,.panel,.contact a{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:none}
+.card{padding:22px}.card b{font-size:18px;font-weight:600;letter-spacing:-.01em}.card p{color:var(--mut)}
+.cards{gap:12px}
+.stats div,.mstats div,.mgrid div,.rows div{background:#06070d;border-color:var(--line)}
+.stats b,.mstats b{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.tag{border-radius:999px;padding:3px 10px;font-size:11px;letter-spacing:.06em}
+.tabs button{border-radius:999px;border-color:#f3f4f81f;font:500 13px Geist,sans-serif}
+.tabs button.on{background:var(--acc);border-color:var(--acc)}
+.warn{background:var(--card);border-radius:16px}
+.contact b{font-size:20px;font-weight:600}
+footer{margin-top:clamp(64px,9vw,104px);border-top:1px solid var(--line)}footer .wrap{padding-block:28px}
+@media(max-width:900px){.nav{display:none}}
+button.cartb{background:none;font:inherit;cursor:pointer;padding:0}.burger{display:none}@media(max-width:900px){.burger{display:inline-flex}}
+.mnav{position:fixed;top:64px;left:0;right:0;z-index:30;background:#0a0f24f5;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:8px 20px 16px;display:grid}.mnav[hidden]{display:none}.mnav a{color:var(--ink);text-decoration:none;font-size:17px;padding:14px 4px;border-bottom:1px solid #ffffff10}.mnav a.mcta{margin-top:12px;border:0;text-align:center;background:var(--acc);border-radius:999px;color:#fff;font-weight:600}
+.plans{display:inline-flex;flex-wrap:wrap;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;margin:0 0 18px}.plans button{border:0;background:none;color:var(--mut);font:500 15px inherit;padding:10px 16px;border-radius:999px;cursor:pointer;min-height:44px}.plans button.on{background:var(--acc);color:#fff}
+.prod3{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:900px){.prod3{grid-template-columns:1fr}}.feat{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:7px;font-size:14px;color:var(--mut)}.feat li::before{content:"✓ ";color:var(--grn)}.feat .lo{color:var(--grn)}.feat .lo[hidden]{display:none}.best{border-color:var(--acc)}.sv{color:var(--grn);font-size:14px}.pr small.pm{font-size:13px}
+.vpsc{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-top:14px}.vpsc .buy{width:auto}
+#cartbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:var(--acc);color:#fff;border-radius:999px;padding:14px 22px;font-size:16px;font-weight:600;text-decoration:none;box-shadow:0 8px 30px #0008;white-space:nowrap}#cartbar[hidden]{display:none}
+@media(max-width:480px){.hcta{display:none}h1{letter-spacing:-.045em}}
+.btns .cta2{background:transparent;border:1px solid #f3f4f81f;color:var(--ink)}.btns .cta2:hover{background:#f3f4f80d}
+.lead2{color:var(--ink);font-size:16px;margin:-14px 0 26px}main>.panel{display:block;max-width:560px;margin-top:34px}
+.plans button{display:inline-flex;align-items:center;gap:6px}.tsv{font-style:normal;font-size:11px;font-weight:600;background:#26d08622;color:var(--grn);border-radius:999px;padding:2px 7px}.tsv:empty{display:none}
+.pr s{color:var(--mut);font-size:15px;margin-right:4px}.pr s:empty{display:none}.pmo{color:var(--mut);font-size:13px;margin:-8px 0 12px;text-align:right}.pmo:empty{display:none}
+.cmpw{overflow-x:auto;padding:6px 10px}.cmp{width:100%;border-collapse:collapse;font-size:14px}.cmp th,.cmp td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}.cmp tr:last-child td{border-bottom:0}.cmp td:first-child{color:var(--mut)}.cmp th{font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.steps i{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-style:normal;font-weight:600;align-items:center;justify-content:center;margin-bottom:10px}.steps b{display:block}.steps p{color:var(--mut);margin:6px 0 0;font-size:14px}@media(max-width:700px){.steps{grid-template-columns:1fr}}
+.faq{display:grid;gap:10px}.faq details{margin:0;padding:14px 18px}.faq summary{cursor:pointer;font-weight:500}.faq p{color:var(--mut);margin:10px 0 0}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><header>
+ <a class="logo" href="/" aria-label="L1rik"><svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#4f2fd6"/></linearGradient></defs><rect width="512" height="512" rx="110" fill="url(#lg)"/><path d="M150 128v232h120M318 190l46-40v210" fill="none" stroke="#fff" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/><circle cx="396" cy="396" r="22" fill="#26d086"/></svg><b>L1rik<span>.</span></b></a>
+ <nav class="nav" aria-label="Main"><a href="/#robots" data-k="nv3">Robots</a><a href="/results.html" data-k="nv2">Backtest</a><a href="/#h-sys" data-k="nv1">Approach</a><a href="/#aloqa" data-k="nv4">Contact</a></nav>
+ <div class="hdr"><div class="lang" role="group" aria-label="Language"><button data-l="en" class="on">EN</button><button data-l="ru">RU</button></div><button class="cartb burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mnav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="cartb" href="/account.html" aria-label="My cabinet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></a><a class="cartb" href="/cart.html" aria-label="Cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 8H7"/><circle cx="10" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg><span id="cartn" hidden>0</span></a><a class="hcta" href="/#robots" data-k="nv5">Choose a robot</a></div>
+</header></div></div>
+<nav class="mnav" id="mnav" aria-label="Mobile" hidden><a href="/#robots" data-k="nv3">Robots</a><a href="/results.html" data-k="nv2">Backtest</a><a href="/#h-sys" data-k="nv1">Approach</a><a href="/guide.html" data-k="mg">Setup guide</a><a href="/#aloqa" data-k="nv4">Contact</a><a href="/account.html" data-k="ma">My account</a><a href="/cart.html" data-k="mc">Cart</a><a class="mcta" href="/#robots" data-k="nv5">Choose a robot</a></nav>
+<div class="wrap"><section class="sec" aria-labelledby="h-bt" style="padding-top:28px">
+ <h2 id="h-bt" data-k="rh">Backtest results month by month</h2>
+ <p class="sub" data-k="s2p">Tested in the MetaTrader 5 strategy tester on Exness historical data.</p>
+ <div class="card mo" data-mo="falcon"><div class="hd"><div><span class="tag" data-k="mtag">BACKTEST · SIMULATION</span>
+   <b data-k="mh">L1rik Falcon · Month by month · $5,000 base · January 2025 – November 2026</b></div>
+   <div class="tabs" role="group" aria-label="Asset"><button data-s="ALL" class="on" data-k="tall">All</button><button data-s="XAU">XAUUSD</button><button data-s="BTC">BTCUSD</button><button data-s="ETH">ETHUSD</button></div></div>
+  <div class="mstats"></div>
+  <svg viewBox="0 0 800 220" role="img" data-aria="falcon" aria-label="L1rik Falcon balance chart"></svg>
+  <div class="mgrid"></div>
+  <p class="note" data-k="mnote">MetaTrader 5 strategy tester on Exness real-tick history (Falcon test T18, each asset run separately), fixed lot on a $5,000 base (profits not reinvested). November 2026 — to the 27th. Checked with Monte Carlo.</p>
+ </div>
+ <div class="card mo" data-mo="strix"><div class="hd"><div><span class="tag" data-k="mtag">BACKTEST · SIMULATION</span>
+   <b data-k="smh">L1rik Strix · Month by month · $5,000 base · January 2025 – November 2026</b></div>
+   <div class="tabs" role="group" aria-label="Asset"><button data-s="ALL" class="on" data-k="tall">All</button><button data-s="XAU">XAUUSD</button><button data-s="BTC">BTCUSD</button><button data-s="ETH">ETHUSD</button></div></div>
+  <div class="mstats"></div>
+  <svg viewBox="0 0 800 220" role="img" data-aria="strix" aria-label="L1rik Strix balance chart"></svg>
+  <div class="mgrid"></div>
+  <p class="note" data-k="smnote">MetaTrader 5 strategy tester on Exness history (76% real ticks), risk 5% per trade on a fixed $5,000 base (profits not reinvested), commission and swap included. November 2026 — to the 23rd. Max equity drawdown (with open trades): $2,194 — 14.1% from the peak, 44% of the $5,000 base. Monte Carlo (trade order shuffled): in 95% of runs the drawdown stayed below 14.7%.</p>
+ </div>
+ <div class="warn" data-k="warn"><b>Important:</b> these figures are a backtest — the robot tested on historical data, not a live account result. Live results may differ because of spread, slippage and execution. Live account results will be published on this page later.</div>
+ <p><a class="cta" href="/#robots" data-k="nv5">Choose a robot</a></p>
+</section></div>
+<footer><div class="wrap"><span data-k="risk">Trading carries a high risk: you can lose the money you invest. Past results do not guarantee future results.</span><span class="fl"><a href="/guide.html" data-k="lg">Setup guide</a> · <a href="/terms.html" data-k="lt">Terms</a> · <a href="/privacy.html" data-k="lp">Privacy</a> · © 2026 L1rik</span></div></footer>
+<script>
+{const T={ru:{nv1:'Подход',nv2:'Бэктест',nv3:'Роботы',nv4:'Контакты',nv5:'Выбрать робота',mtag:'БЭКТЕСТ · СИМУЛЯЦИЯ',tall:'Все',smh:'L1rik Strix · Результат по месяцам · база $5 000 · январь 2025 – ноябрь 2026',smnote:'Тестер стратегий MetaTrader 5 на истории Exness (76% реальных тиков), риск 5% на сделку от фиксированной базы $5 000 (прибыль не реинвестируется), комиссия и своп учтены. Ноябрь 2026 — по 23-е число. Макс. просадка по средствам (с открытыми сделками): $2 194 — 14,1% от пика, 44% от базы $5 000. Монте-Карло (перемешивание сделок): в 95% случаев просадка оставалась ниже 14,7%.',s2h:'Результаты бэктеста',s2p:'Тест в тестере стратегий MetaTrader 5 на исторических данных брокера Exness.',warn:'<b>Важно:</b> эти цифры — бэктест, проверка робота на исторических данных, а не результат реального счёта. На реальном рынке из-за спреда, проскальзывания и исполнения результат может отличаться. Результаты реального счёта будут опубликованы на этой странице позже.',risk:'Торговля связана с высоким риском: вы можете потерять вложенные средства. Прошлые результаты не гарантируют будущих.',lg:"Инструкция",lt:"Условия",lp:"Конфиденциальность",mg:'Инструкция по установке',ma:'Мой кабинет',mc:'Корзина',mh:'L1rik Falcon · Результат по месяцам · база $5 000 · январь 2025 – ноябрь 2026',mnote:'Тестер стратегий MetaTrader 5 на истории Exness с реальными тиками (тест Falcon T18, каждый актив отдельно), фиксированный лот от базы $5 000 (прибыль не реинвестируется). Ноябрь 2026 — по 27-е число. Проверено методом Монте-Карло.',rh:'Результаты бэктеста по месяцам'}};const U={};document.querySelectorAll('[data-k]').forEach(e=>U[e.dataset.k]=e.innerHTML);T.en=U;
+const set=l=>{const d=T[l];document.querySelectorAll('[data-k]').forEach(e=>{e.innerHTML=d[e.dataset.k]||U[e.dataset.k]});document.documentElement.lang=l;document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l==l));try{localStorage.setItem('l1lang',l)}catch(e){};window.l1mo&&l1mo()};
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>set(b.dataset.l));
+let s='en';try{s=localStorage.getItem('l1lang')||(navigator.language||'').slice(0,2)}catch(e){} if(T[s]&&s!='en')set(s);
+const bg=document.getElementById('burger'),mn=document.getElementById('mnav');bg.onclick=()=>{mn.hidden=!mn.hidden;bg.setAttribute('aria-expanded',String(!mn.hidden))};}
+
+{const DS={"falcon":{"m":["2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11"],"XAU":[270,227,593,2027,306,-294,177,-24,2168,1695,253,1882,4830,254,2030,162,-134,2099,4,1064,300,210,1753],"BTC":[191,489,-59,269,271,25,885,-291,-559,23,13,-17,127,495,189,-165,67,420,269,1639,345,211,662],"ETH":[195,2587,1385,2047,2703,1277,3176,2856,842,2226,-130,946,648,1429,631,-76,3010,1610,-234,3074,402,1580,1856]},strix:{"m":["2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11"],"XAU":[313,759,581,380,1682,447,-168,-67,-258,-538,682,536,229,643,950,442,248,156,-363,771,-496,282,-11],"BTC":[1264,334,833,1411,2499,-827,-1263,1445,-710,2117,398,23,-251,1646,1093,-534,-83,-82,840,1697,1528,1031,1134],"ETH":[455,1919,518,1333,414,478,169,2434,595,1907,2360,2847,896,29,49,782,-192,44,-307,439,280,1098,236]}},MN={ru:['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'],en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']},
+L={ru:['Всего прибыль','Прибыль, % от начальных $5 000','Прибыльные месяцы','Худший месяц'],en:['Total profit','Profit, % of initial $5,000','Winning months','Worst month']},BASE=5000,CUR={};
+const f=v=>(v<0?'−':'+')+'$'+Math.abs(v).toLocaleString('en-US');
+const ser=(D,s)=>s=='ALL'?D.m.map((_,i)=>D.XAU[i]+D.BTC[i]+D.ETH[i]):D[s];
+const draw=el=>{const id=el.dataset.mo,D=DS[id],lg=document.documentElement.lang||'en',v=ser(D,CUR[id]||'ALL'),tot=v.reduce((a,b)=>a+b,0),w=v.filter(x=>x>0).length,mn=Math.min(...v),l=L[lg]||L.en,q=c=>el.querySelector(c);
+ q('.mstats').innerHTML=`<div><b>${f(tot)}</b><small>${l[0]}</small></div><div><b>+${Math.round(tot/BASE*100)}%</b><small>${l[1]}</small></div><div><b>${w}/${v.length}</b><small>${l[2]}</small></div><div><b>${f(mn)}</b><small>${l[3]}</small></div>`;
+ const mm=D.m.map(x=>(MN[lg]||MN.en)[+x.slice(5)-1]+' '+x.slice(2,4));
+ q('.mgrid').innerHTML=v.map((x,i)=>`<div class="${x>=0?'p':'n'}"><small>${mm[i]}</small><b>${f(x)}</b> <i>${(x>=0?'+':'')+(x/BASE*100).toFixed(1)}%</i></div>`).join('');
+ let b=BASE,pts=[[0,b]];v.forEach((x,i)=>{b+=x;pts.push([i+1,b])});const mx=Math.max(...pts.map(p=>p[1])),mi=Math.min(BASE,...pts.map(p=>p[1])),W=innerWidth<600?420:800,H=220,P=34,svg=q('svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const X=i=>P+i*(W-P-10)/v.length,Y=y=>H-24-(y-mi)/(mx-mi||1)*(H-50);const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+ let g='';for(let k=0;k<=3;k++){const yv=mi+(mx-mi)*k/3;g+=`<line x1="${P}" x2="${W-10}" y1="${Y(yv)}" y2="${Y(yv)}" stroke="#232c52"/><text x="${P-4}" y="${Y(yv)+4}" fill="#8e9ac0" font-size="11" text-anchor="end">${Math.round(yv/1000)}k</text>`}
+ [0,12,v.length].forEach(i=>{if(i<=v.length)g+=`<text x="${X(i)}" y="${H-6}" fill="#8e9ac0" font-size="11" text-anchor="${i==0?'start':i==v.length?'end':'middle'}">${i==0?'2025':i==12?'2026':mm[v.length-1]}</text>`});
+ svg.innerHTML=`<defs><linearGradient id="mg_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c5cff" stop-opacity=".4"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></linearGradient></defs>${g}<path d="${d} L${X(v.length)} ${H-24} L${X(0)} ${H-24}Z" fill="url(#mg_${id})"/><path d="${d}" fill="none" stroke="#a78bfa" stroke-width="3" stroke-linejoin="round"/>`;};
+const blocks=[...document.querySelectorAll('[data-mo]')];
+window.l1mo=()=>blocks.forEach(draw);
+blocks.forEach(el=>el.querySelectorAll('.tabs button').forEach(bt=>bt.onclick=()=>{CUR[el.dataset.mo]=bt.dataset.s;el.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==bt));draw(el)}));
+l1mo();addEventListener('resize',()=>l1mo());}
+</script>
+<script src="/l1cart.js"></script><script>window.L1C&&L1C.badge&&L1C.badge()</script>
+</body>
+</html>
