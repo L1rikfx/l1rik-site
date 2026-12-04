@@ -73,6 +73,8 @@ th .srt{all:unset;cursor:pointer;font-weight:600;color:var(--mut)}th .srt:hover{
 svg text{font-family:Inter,sans-serif}
 @media (max-width:900px){[style*="span 2"]{grid-column:auto!important}main{padding:16px}nav.side{max-width:none;flex-basis:100%;flex-direction:row;flex-wrap:wrap}.brand{width:100%;padding-bottom:8px}.kv{font-size:20px}.card svg[viewBox$="220"],.card svg[viewBox$="160"]{height:auto!important}}
 .mbar,#nbk{display:none}@media(max-width:900px){.app{align-content:flex-start}.mbar{display:flex;align-items:center;gap:12px;flex:1 1 100%;position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;padding:10px 14px}.mbar button{all:unset;cursor:pointer;font-size:24px;line-height:1;padding:4px 8px;border-radius:8px}.mbar b{font-size:16px}.mbar .mt{margin-left:auto;font-size:14px;color:#C9CBE8}nav.side{position:fixed!important;top:0;left:0;bottom:0;width:272px;max-width:85vw!important;flex-direction:column!important;flex-wrap:nowrap!important;overflow-y:auto;z-index:50;transform:translateX(-105%);transition:transform .22s ease;padding:18px 12px!important}nav.side .brand{width:auto}.ng{width:auto!important;padding:14px 12px 4px!important}body.nopen nav.side{transform:none;box-shadow:8px 0 30px rgba(0,0,0,.35)}body.nopen #nbk{display:block;position:fixed;inset:0;background:rgba(10,10,30,.45);z-index:40}body.nopen{overflow:hidden}}
+.prow{min-width:0}.prow .row{flex-wrap:wrap;gap:6px}.prow .wrap{flex-wrap:wrap}main,section.card{max-width:100%;overflow-x:auto}
+@media(max-width:640px){.prow .row{flex-direction:column;align-items:flex-start}.prow .wrap .btn{white-space:normal}}   /* v67 CQ.2 */
 </style>
 </head>
 <body>
@@ -89,6 +91,7 @@ svg text{font-family:Inter,sans-serif}
  <button data-t="g">Strategiyalar</button>
  <div class="ng">Odamlar</div>
  <button data-t="m">Odamlar</button>
+ <button data-t="w">Sayt foydalanuvchilari</button>
  <button data-t="u">Ulanish so'rovlari <span class="badge" id="bu" hidden></span></button>
  <div class="ng">Serverlar</div>
  <button data-t="s">VPS serverlar</button>
@@ -108,7 +111,7 @@ try{HIDE=localStorage.getItem("l1hide")==="1"}catch(e){}
 const $=s=>document.querySelector(s),esc=x=>String(x==null?"":x).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
 const fm=v=>v==null||isNaN(v)?"--":Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/,/g," "),sg=v=>(v>0?"+":"")+fm(v),pc=v=>v>0?"g":v<0?"r":"mut";
 const day=ms=>ms?new Date(ms).toISOString().slice(0,10).split("-").reverse().join("."):"",left=ms=>Math.ceil((ms-D.now)/864e5);
-const ago=t=>{const m=Math.round((D.now-t)/6e4);return m<1?"hozir":m<60?m+" daq":m<1440?Math.round(m/60)+" soat":Math.round(m/1440)+" kun"};
+const ago=t=>{const m=Math.round((D.now-t)/6e4);return m<1?"hozir":m<60?m+" daq":m<1440?Math.round(m/60)+" soat":Math.floor(m/1440)+" kun"+(m%1440>=60?" "+Math.floor(m%1440/60)+" soat":"")};
 const CAT={own:["O'zim","pb"],friend:["Do'st","pa"],client:["Mijoz","pg"]};
 async function api(p,b){const r=await fetch(API+p,{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify(b||{})});const j=await r.json().catch(()=>({}));if(r.status===401){location.href="/login.html?next=/admin.html";throw new Error("…")}if(!r.ok)throw new Error(j.error||("xato "+r.status));return j}
 function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.k);toast.k=setTimeout(()=>e.style.display="none",4000)}
@@ -151,7 +154,7 @@ const vN2=v=>String(v||"").split(/[^0-9]+/).filter(Boolean).map(Number),vc2=(a,b
 function latV(){const L={};for(const a of D.accounts||[])for(const c of a.charts||[])if(c.v&&(!L[c.robot||"?"]||vc2(c.v,L[c.robot||"?"])>0))L[c.robot||"?"]=c.v;return L}
 const oldAcc=a=>{const L=latV();return(a.charts||[]).some(c=>c.v&&vc2(c.v,L[c.robot||"?"])<0)};
 function robCell(a){const L=latV();return robs(a).map(r=>{const vs=[...new Set(a.charts.filter(c=>(c.robot||"?")===r).map(c=>c.v).filter(Boolean))];return`<div><b>${esc(RB[r]||r)}</b> ${vs.map(v=>vc2(v,L[r])<0?`<span class="pill pr" title="Eng yangi: v${esc(L[r])}">v${esc(v)} · eski</span>`:`<small class="mut">v${esc(v)}</small>`).join(" ")}</div>`}).join("")||"—"}
-function pairCell(a){const many=robs(a).length>1;return a.charts.slice().sort((x,y)=>(x.robot+PAIR(x.sym)).localeCompare(y.robot+PAIR(y.sym))).map(c=>{const live=D.now-c.t<6e5,pz=/PAUSE|TO'XTA/i.test(c.status),cl=!live?"pa":pz?"pr":"pg",t=!live?"jim "+ago(c.t):pz?"to'xtatilgan":"ishlayapti";
+function pairCell(a){const many=robs(a).length>1;return a.charts.slice().sort((x,y)=>(x.robot+PAIR(x.sym)).localeCompare(y.robot+PAIR(y.sym))).map(c=>{const live=D.now-c.t<6e5,pz=/PAUSE|OFF|TO'XTA/i.test(c.status||""),cl=!live?"pa":pz?"pr":"pg",t=!live?"jim "+ago(c.t):pz?"to'xtatilgan":"ishlayapti";
  return`<span class="pill ${cl}" title="${esc((RB[c.robot]||c.robot)+" · "+c.sym)}: ${t}" style="margin:2px 2px 0 0">${many?esc((RB[c.robot]||c.robot).replace("L1rik ",""))+" ":""}${esc(PAIR(c.sym).replace(/USD$/,""))} · ${t}</span>`}).join("")||"—"}
 let SRT="",SRD=1;
 const SK={net:a=>a.cash?+a.cash.net:0,aloqa:a=>linkSt(a)[0],savdo:a=>tradeSt(a)[0],odam:a=>(pmap()[String(a.login)]||{}).name||"",hisob:a=>String(a.name||a.login),guruh:a=>({own:0,friend:1,client:2})[a.cat],email:a=>a.email||"",robot:a=>robs(a).map(r=>RB[r]||r).join(","),para:a=>a.charts.map(c=>PAIR(c.sym)).sort().join(","),bal:a=>+a.bal||0,eq:a=>(+a.bal||0)+(+a.fl||0),bugun:a=>pl(a),natija:a=>totPL(a),ochiq:a=>(+a.n||0)*1000+(+a.pd||0),obuna:a=>a.dev&&a.dev.exp||0,holat:a=>status(a)[0],vps:a=>a.vps&&a.vps.n||""};
@@ -188,7 +191,7 @@ function plBars(A){if(!PL)return"";const N={d:14,w:12,m:6}[CP],keys=[];let k=buc
  return`<div class="row" style="flex-wrap:wrap;gap:10px"><div><h2 style="margin:0">Foyda-zarar · yopilgan savdolar</h2><div class="mut">${{d:"oxirgi 14 kun",w:"oxirgi 12 hafta",m:"oxirgi 6 oy"}[CP]} · jami <b class="money ${pc(tot)}">${sg(tot)} $</b></div></div><div class="wrap"><span class="mut" style="font-size:12px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${RC.falcon};margin-right:5px"></span>Falcon <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${RC.strix};margin:0 5px 0 12px"></span>Strix</span><div class="seg" role="group" aria-label="Davr">${[["d","Kunlik"],["w","Haftalik"],["m","Oylik"]].map(([k,n])=>`<button data-cp="${k}" class="${CP===k?"on":""}" aria-pressed="${CP===k}">${n}</button>`).join("")}</div></div></div>
  <svg role="img" aria-label="Foyda-zarar ustunlari, Falcon va Strix alohida" viewBox="0 0 ${W} ${H}" style="width:100%;height:240px;margin-top:10px">${g}</svg><div class="mut" style="font-size:12px">Ustun ustiga sichqonchani olib boring: sana, ikkala robot va jami natija.</div>`}
 function noPermit(a){return D.crit.some(c=>String(c.login)===String(a.login)&&/ruxsat/i.test(c.s||""))}
-function tradeSt(a){if(a.charts.some(c=>/PAUSE|OFF|TO'XTA/i.test(c.status||"")))return["Pauza","pa"];if(noPermit(a))return["Ruxsat yo'q","pr"];return a.charts.length?["Ruxsat bor","pg"]:["—","pa"]}
+function tradeSt(a){const pz=a.charts.filter(c=>/PAUSE|OFF|TO'XTA/i.test(c.status||""));if(pz.length&&pz.length<a.charts.length)return["Pauza: "+[...new Set(pz.map(c=>PAIR(c.sym)))].join(", "),"pa"];if(pz.length)return["Pauza","pa"];if(noPermit(a))return["Ruxsat yo'q","pr"];return a.charts.length?["Ruxsat bor","pg"]:["—","pa"]}
 function linkSt(a){const t=Math.max(a.t||0,...a.charts.map(c=>c.t),a.seen||0);if(!t)return["Ulanmagan","pa"];return D.now-t>6e5?["Jim · "+ago(t),"pa"]:["Onlayn · "+ago(t),"pg"]}
 function alertList(A){const out=[];for(const c of D.crit)if(A.some(a=>String(a.login)===String(c.login)))out.push([0,"Kritik",`${esc(c.name||c.login)} · ${esc(c.sym)}`,esc(c.s)]);
  for(const a of A){const[s,c]=status(a);if(c!=="pg"&&!/To'xta/.test(s))out.push([1,"Ogohlantirish",esc(a.name||a.login),"Aloqa: "+esc(s)]);if(oldAcc(a))out.push([1,"Ogohlantirish",esc(a.name||a.login),"Eski robot versiyasi"]);if(a.dev&&a.dev.mode==="client"&&a.dev.exp&&left(a.dev.exp)<=3)out.push([2,"Ma'lumot",esc(a.name||a.login),"Obuna "+day(a.dev.exp)+" da tugaydi"]);if(/To'xta/.test(s))out.push([2,"Ma'lumot",esc(a.name||a.login),"Yangi savdolar pauzada"])}
@@ -271,7 +274,7 @@ function card(o,dg,px,bal,isOrd){const buy=/BUY/.test(o.s||o.type||""),lo=Math.m
  const n=v=>v>0?Number(v).toFixed(dg):"—";
  return`<div class="pcard"><div class="row"><div><b class="${buy?"g":"r"}" style="font-size:16px">${esc(o.s||o.type||"")}</b> <span class="pill pb">${esc(o.sym)}</span> <span class="mut">${esc(o.leg||"")} · ${fm(o.lot)} lot</span></div>${isOrd?`<b>${n(o.op)}</b>`:`<b class="money ${pc(o.pl)}" style="font-size:18px">${sg(+o.pl||0)}</b>`}</div>
  ${pos!=null?(()=>{const L=slLeft?pos:100-pos,lf=Math.max(8,Math.min(92,L));return`<div class="trk2" aria-hidden="true"${isOrd?"":' style="margin-top:28px"'}>${isOrd?"":`<span class="${(+o.pl||0)>=0?"g":"r"}" style="position:absolute;top:-21px;left:${lf}%;transform:translateX(-50%);font-size:11.5px;font-weight:700;white-space:nowrap">${n(px)}</span>`}<i style="left:${L}%"></i></div>`})():""}
- <div class="row" style="margin-top:6px"><span class="r">SL ${o.sl>0?n(o.sl):"<b>yo'q ⚠️</b>"}</span><span style="text-align:center">${isOrd?"Narx "+n(o.op):`Oxirgi narx <b>${n(px)}</b><br><small class="mut">kirish ${n(o.op)}</small>`}</span><span class="g">TP ${o.tp>0?n(o.tp):"yo'q"}</span></div>
+ <div class="row" style="margin-top:6px"><span class="r">SL ${o.sl>0?n(o.sl):"<b>yo'q ⚠️</b>"}</span><span style="text-align:center">${isOrd?"Narx "+n(o.op):`Oxirgi narx <b>${n(px)}</b><br><small class="mut">kirish ${n(o.op)}</small>`}</span>${o.tp>0&&!isOrd&&(/BUY/.test(o.s)?o.tp<o.op:o.tp>o.op)?`<span style="color:#d9822b;font-weight:600">TP (zararni kamaytirish) ${n(o.tp)}</span>`:`<span class="g">TP ${o.tp>0?n(o.tp):"yo'q"}</span>`}</div>
  <div style="margin-top:6px">${riskTxt(o._rk,bal)}</div></div>`}
 function accP(R){const vpu=vpuOf(ACCD.robots),a=D.accounts.find(x=>String(x.login)===ACC)||{},bal=+a.bal||0,S={};
  for(const r of R){const x=r.state,sy=x.sym||"",g=S[sy]||(S[sy]={sy,P:[],O:[],dg:(x.mk&&x.mk.dg)||2,px:x.mk&&(x.mk.bid||x.mk.ask)||0});
@@ -283,7 +286,7 @@ function accP(R){const vpu=vpuOf(ACCD.robots),a=D.accounts.find(x=>String(x.logi
  for(const g of G.sort((x,y)=>x.sy.localeCompare(y.sy))){if(!g.P.length&&!g.O.length)continue;const f=g.P.reduce((x,p)=>x+(+p.pl||0),0),n=v=>v>0?Number(v).toFixed(g.dg):"—";
   h+=`<section class="card"><div class="row"><h2 style="margin:0">${esc(g.sy)}</h2><span class="mut">${g.P.length} pozitsiya · ${g.O.length} order${g.P.length?` · <b class="money ${pc(f)}">${sg(f)}</b>`:""}</span></div>`;
   if(g.P.length){const B=g.P.filter(p=>/BUY/.test(p.s)).sort((x,y)=>y.op-x.op),Sl=g.P.filter(p=>!/BUY/.test(p.s)).sort((x,y)=>y.op-x.op);
-   const pc1=p=>`<div class="lvl"><div class="row"><span><b class="${/BUY/.test(p.s)?"g":"r"}">${esc(p.s)}</b> <b>${n(p.op)}</b> <span class="mut">· ${esc(p.leg||"")} · ${fm(p.lot)} lot</span></span><b class="money ${pc(p.pl)}" style="font-size:17px">${sg(+p.pl||0)}</b></div><div class="row mut" style="margin-top:4px"><span class="r">SL ${p.sl>0?n(p.sl):"<b>yo'q ⚠️</b>"}</span><span>${riskTxt(p._rk,bal)}</span><span class="g">TP ${p.tp>0?n(p.tp):"yo'q"}</span></div></div>`;
+   const pc1=p=>`<div class="lvl"><div class="row"><span><b class="${/BUY/.test(p.s)?"g":"r"}">${esc(p.s)}</b> <b>${n(p.op)}</b> <span class="mut">· ${esc(p.leg||"")} · ${fm(p.lot)} lot</span></span><b class="money ${pc(p.pl)}" style="font-size:17px">${sg(+p.pl||0)}</b></div><div class="row mut" style="margin-top:4px"><span class="r">SL ${p.sl>0?n(p.sl):"<b>yo'q ⚠️</b>"}</span><span>${riskTxt(p._rk,bal)}</span>${p.tp>0&&(/BUY/.test(p.s)?p.tp<p.op:p.tp>p.op)?`<span style="color:#d9822b;font-weight:600">TP (zararni kamaytirish) ${n(p.tp)}</span>`:`<span class="g">TP ${p.tp>0?n(p.tp):"yo'q"}</span>`}</div></div>`;
    h+=`<h2 style="margin-top:14px">Pozitsiyalar</h2>${B.map(pc1).join("")}${pxBar(g)}${Sl.map(pc1).join("")}`}
   if(g.O.length){const lv=[];for(const o of g.O){const t=o.s||o.type||"",l=lv.find(x=>x.t===t&&Math.abs(x.pr-o.op)<=x.pr*0.0005);if(l)l.O.push(o);else lv.push({t,pr:+o.op,O:[o]})}   /* same side + price within 0.05% = one level (as in the Mini App) */
    lv.sort((x,y)=>y.pr-x.pr);let put=false,oh="";
@@ -329,6 +332,12 @@ function vBq(a,ST){
    <div><label for="as_vps" style="color:var(--txt);font-size:14px">VPS</label><select id="as_vps" data-o="${esc(a.vps?a.vps.id:"")}"><option value="">— VPS yo'q —</option>${VPSS().map(v=>`<option value="${esc(v.id)}"${a.vps&&a.vps.id===v.id?" selected":""}>${esc(v.n)}${v.ip?" · "+esc(v.ip):""}</option>`).join("")}</select></div></div>
    <button class="btn big" data-x="asave" data-l="${esc(a.login)}" data-u="${esc(GU.join(","))}">💾 Saqlash</button>
 </section>`;
+ {const ac=ACCD.acct||{},sp=ACCD.stop,pl=ACCD.plang||"",L=esc(a.login),hs=String(ac.hsl||"").split(";").filter(Boolean);   /* v67: CH stop status, CL.4 levels, CO panel language */
+  h+=`<section class="card bqc">${bqHd("sh","Robot himoyasi va panel","")}
+   ${sp?`<div class="${sp.ack?"":"warnbox"}" style="margin-bottom:10px;padding:8px 10px;border-radius:10px;background:${sp.ack?"#EEF7F1":"#FFF4E0"}">${sp.ack?`⛔ Uzilgan · to'xtatildi ${ago(sp.ack.t)} oldin · order ${sp.ack.ord} · pozitsiya ${sp.ack.pos}${sp.ack.ord>0?" (orderlar hali o'chirilmoqda)":""}`:`⛔ Uzilgan · robot hali tasdiqlamadi (terminal o'chiq yoki eski Control). Exness da kutilayotgan orderlarni tekshiring.`}</div>`:""}
+   <div style="font-size:14px">O'rganilgan broker chegarasi: ${hs.length?hs.map(x=>`<span class="pill pa">${esc(x)}</span>`).join(" "):"<span class=\"mut\">yo'q (Control v4.8 dan ko'rinadi)</span>"}</div>
+   <div class="wrap" style="margin-top:10px;gap:10px;align-items:center"><button class="btn sm" data-x="hslr" data-l="${L}">🧹 Broker chegarasini o'chirish</button>
+   <label style="margin:0;font-size:14px;color:var(--txt)">Panel tili <select id="as_pl" data-l="${L}">${[["","Standart (English)"],["en","English"],["ru","Русский"],["uz","O'zbek"]].map(o=>`<option value="${o[0]}"${pl===o[0]?" selected":""}>${o[1]}</option>`).join("")}</select></label></div></section>`;}
  const live=r=>ACCD.now-r.updated<6e5,P=Rs.slice().sort((x,y)=>String(x.state.sym).localeCompare(String(y.state.sym)));
  h+=`<section class="card" style="grid-column:1/-1"><div class="row" style="flex-wrap:wrap;gap:10px">${bqHd("bar","Savdo juftliklari","")}<span class="wrap"><button class="btn sm" data-s1="pause" data-l="${esc(a.login)}">⏸ To'xtatish</button><button class="btn sm pbtn" data-s1="resume" data-l="${esc(a.login)}">▷ Barcha hisoblarni davom ettirish</button><button class="btn sm rbtn" data-x="closeacc">↻ Barcha pozitsiyalarni yopish</button></span></div>
   <table class="ptab"><thead><tr><th>Juftlik</th><th>Oxirgi xabar</th><th>Savdo</th><th>Pozitsiya</th><th>Order</th><th>Amallar</th></tr></thead><tbody>${P.map(r=>{const x=r.state,pz=/PAUSE|OFF/i.test(x.status||""),rid=esc(r.rid);
@@ -395,7 +404,7 @@ async function rcmd(rid,cmd,title){const agr=AGR,free=cmd==="pause"||cmd==="resu
  try{await api("/api/adm/cmd",{login:ACC,rid,cmd,agreed:agr});toast("⏳ Robotga yuborildi: "+title);setTimeout(loadAcc,4000)}catch(e){toast("⛔ "+e.message)}}
 function vAcc(){const a=D.accounts.find(x=>String(x.login)===ACC);if(!a)return'<button class="btn" data-x="back">← Hisoblar</button><div class="card">Hisob topilmadi.</div>';
  const tabs=[["u","Umumiy"],["pz","Pozitsiyalar"],["j","Jurnal"],["b","Boshqaruv"]];
- const arB=a.arch?(a.archAuto?'<span class="pill pa" title="Obunasi 7 kundan oldin tugagan: yangilansa o\'zi qaytadi">🗄 Arxivda · obuna tugagan</span>':`<button class="btn" data-x="unarch" data-l="${esc(a.login)}">↩️ Arxivdan qaytarish</button>`):(quiet3(a)?`<button class="btn" data-x="arch" data-l="${esc(a.login)}">🗄 Arxivga o'tkazish</button>`:"");
+ const arB=a.arch?(a.archAuto?'<span class="pill pa" title="Obunasi 7 kundan oldin tugagan: yangilansa o\'zi qaytadi">🗄 Arxivda · obuna tugagan</span>':`<button class="btn" data-x="unarch" data-l="${esc(a.login)}">↩️ Arxivdan qaytarish</button>`):(quiet3(a)?`<button class="btn" data-x="arch" data-l="${esc(a.login)}">🗄 Arxivga o'tkazish</button>`:(D.now-lastT(a)>864e5?`<span class="pill pa" title="Arxiv tugmasi 3 kun jim turgandan keyin chiqadi">🗄 arxivga ${Math.max(1,Math.ceil((3*864e5-(D.now-lastT(a)))/36e5))} soatdan keyin</span>`:""));
  let h=`<div class="top"><div class="wrap"><button class="btn" data-x="back">← Hisoblar</button>${arB}<div><h1>${esc(a.name||a.login)}</h1><div class="sub">${esc(a.login)} · Yangilandi ${new Date(D.now).toTimeString().slice(0,5)}</div></div></div><div class="wrap"><button class="btn" data-x="eye">${HIDE?"Raqamlarni ko'rsatish":"Raqamlarni yashirish"}</button><button class="btn" data-x="ref">Yangilash</button></div></div>`+sumCard(a)+`<div class="seg" role="tablist" aria-label="Bo'limlar" style="flex-wrap:wrap">${tabs.map(([k,n])=>`<button role="tab" data-at="${k}" class="${AT===k?"on":""}" aria-selected="${AT===k}">${n}</button>`).join("")}</div>`;
  if(AT==="b"){const ST={done:["bajarildi","g"],failed:["xato","r"],expired:["eskirdi","a"],unknown:["noma'lum","a"],sent:["yuborildi","a"],new:["kutmoqda","a"]};
   return h+vBq(a,ST);
@@ -589,8 +598,21 @@ function vB(){const live=D.accounts.reduce((s,a)=>s+a.charts.filter(c=>D.now-c.t
  return head("Boshqaruv","Barcha robotlar")+`<section class="card" style="border-color:#F3C6BE"><div class="row"><div><h2 style="margin:0">Favqulodda boshqaruv</h2><div class="mut">Hozir ${live} ta grafik ishlayapti. To'xtatish = yangi savdo ochilmaydi. Ikki marta tasdiq so'raladi.</div></div><div class="wrap"><button class="btn no" data-x="stopall">Hammasini to'xtatish</button><button class="btn ok" data-x="resall">Hammasini davom ettirish</button></div></div></section>
  <div class="grid two"><section class="card"><div class="row"><h2>Kritik xatolar</h2><span class="pill ${D.crit.length?"pr":"pg"}">${D.crit.length}</span></div>${D.crit.map(c=>`<div style="padding:6px 0;border-bottom:1px solid #EEF0F6"><b class="r">${esc(c.name||c.login)} · ${esc(c.sym)} · ${esc(c.t)}</b><div class="mut">${esc(c.s)}</div></div>`).join("")||'<div class="mut">Xato yo\'q</div>'}</section>
  <section class="card tw"><h2>Oxirgi buyruqlar (24 soat)</h2><table>${D.cmds.map(c=>`<tr><td>${esc(c.cmd)}</td><td class="mut">${esc(c.rid)}</td><td class="${(ic[c.status]||["","mut"])[1]}" style="font-weight:600">${(ic[c.status]||[c.status])[0]}</td></tr>`).join("")||'<tr><td class="mut">Yo\'q</td></tr>'}</table></section></div>`}
+/* v67 (NEXT CM): site users page - sign-ups, licences, orders (worker /api/adm/users, owner only) */
+let WU=null,WQ="",WF="all",WT=0;
+async function loadW(){try{WU=await api("/api/adm/users",{});WT=Date.now();if(TAB==="w")draw()}catch(e){toast("⛔ "+e.message)}}
+function vW(){if(!WU||Date.now()-WT>6e4){loadW();if(!WU)return head("Sayt foydalanuvchilari","Yuklanmoqda…")}
+ const U=WU.users||[],d0=Date.now()-864e5,w0=Date.now()-7*864e5,q=WQ.toLowerCase();
+ const R=U.filter(u=>(!q||String(u.email||"").toLowerCase().includes(q))&&(WF==="all"||(WF==="buy"&&u.lic.length)||(WF==="no"&&!u.lic.length)||(WF==="tg"&&u.tg)));
+ const dt=t=>t?new Date(t+5*36e5).toISOString().slice(0,10):"—";
+ let h=head("Sayt foydalanuvchilari","Ro'yxatdan o'tganlar, sotib olganlar va ularning tariflari")+'<div class="grid k">'+kpi("Jami",U.length,"")+kpi("Bugun",U.filter(u=>u.created>d0).length,"yangi")+kpi("Hafta",U.filter(u=>u.created>w0).length,"yangi")+kpi("Sotib olgan",U.filter(u=>u.lic.length).length,"")+'</div>';
+ h+=`<section class="card"><div class="wrap" style="gap:8px;align-items:center"><input id="wq" placeholder="Email bo'yicha qidirish" value="${esc(WQ)}" style="max-width:260px">${[["all","Hammasi"],["buy","Sotib olgan"],["no","Sotib olmagan"],["tg","Telegram ulangan"]].map(f=>`<button class="btn sm${WF===f[0]?" pbtn":""}" data-wf="${f[0]}">${f[1]}</button>`).join("")}</div>
+ <div class="tw"><table style="margin-top:10px"><thead><tr><th>Email</th><th>Ro'yxatdan o'tgan</th><th>Oxirgi kirish</th><th>Telegram</th><th>Tariflar</th><th>Buyurtmalar</th></tr></thead><tbody>${R.map(u=>`<tr><td>${esc(u.email||"—")}${u.role&&u.role!=="client"?` <span class="pill pb">${esc(u.role)}</span>`:""}</td><td>${dt(u.created)}</td><td>${u.last?ago(u.last):"—"}</td><td>${u.tg?"✅":"—"}</td><td>${u.lic.map(l=>`<div><b>${esc(l.r)}</b> ${esc(l.p)} · ${l.exp?dt(l.exp)+" gacha":l.start?"umrbod":"faollashmagan"}${l.acc?` · <span class="mut">${esc(l.acc)}</span>`:""}</div>`).join("")||"—"}</td><td>${u.ords.length?u.ords.map(o=>`<div class="mut">${dt(o.t)} · ${esc(o.robot||"")} · $${esc(o.price||"")}</div>`).join(""):"—"}</td></tr>`).join("")||'<tr><td colspan="6" class="mut">Hech kim yo\'q</td></tr>'}</tbody></table></div></section>`;
+ return h}
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="wq"){WQ=e.target.value;const p=e.target.selectionStart;draw();const n=$("#wq");if(n){n.focus();n.setSelectionRange(p,p)}}});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-wf]");if(b){WF=b.dataset.wf;draw()}});
 function draw(){if(!D)return;document.body.classList.toggle("hide",HIDE);$("#m").classList.toggle("accpg",TAB==="a");if(!PL&&(TAB==="p"))return;
- $("#m").innerHTML={a:vAcc,d:vD,h:vH,p:vP,r:vR,g:vG,m:vM,v:vV,s:vS,u:vU,o:vO,b:vB}[TAB]();
+ $("#m").innerHTML={a:vAcc,d:vD,h:vH,p:vP,r:vR,g:vG,m:vM,v:vV,s:vS,u:vU,o:vO,b:vB,w:vW}[TAB]();
  document.querySelectorAll("nav.side [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===(TAB==="a"?"h":TAB==="v"?"r":TAB)));
  const P=D.devices.filter(d=>d.mode==="pending").length,O=unseen().length;$("#bu").hidden=!P;$("#bu").textContent=P;$("#bo").hidden=!O;$("#bo").textContent=O;seenSync();if(TAB==="o"&&O){$("#bo").hidden=true}}
 function csv(){const A=D.accounts.filter(inSc),r=[["Login","Name","Group","Email","Balance","Equity","Today","Total result","Open","Pending","Status","Licence until"]];for(const a of A)r.push([a.login,a.name||"",CAT[a.cat][0],a.email||"",a.bal,(+a.bal||0)+(+a.fl||0),pl(a),totPL(a),a.n||0,a.pd||0,status(a)[0],a.dev&&a.dev.exp?day(a.dev.exp):""]);
@@ -601,6 +623,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,tr.cl");i
  if(d.x==="ssave"||d.x==="sstd"){sSave(d.rid,d.inst,d.x==="sstd");return}if(d.x==="stog"){rcmd(d.rid,"set:"+d.inst+":"+d.k+":"+d.v,d.k+" → "+(d.v==="1"?"yoqiq":"o'chiq"));return}
  if(d.x==="fsave"){fSave(d.rid,false);return}if(d.x==="fstd"){fSave(d.rid,true);return}if(d.x==="asave"){aSave(d.l,d.u);return}if(d.x==="closeacc"){closeAcc();return}
  if(d.x==="pord"){AT="pz";PF=d.sym||"ALL";draw();scrollTo(0,0);return}
+ if(d.x==="hslr"){act({act:"hslreset",login:d.l},"Robotlar o'rgangan broker chegarasi o'chiriladi (90 soniya ichida). Broker yana rad etsa, robot uni qayta o'rganadi. Davom etasizmi?");return}
  if(d.x==="arch"){act({act:"arch",login:d.l},"Hisob arxivga o'tadi: ro'yxatlardan va jami natijalardan olinadi, tarixi saqlanadi. Davom etasizmi?");return}
  if(d.x==="unarch"){act({act:"unarch",login:d.l},"Hisob arxivdan qaytariladi. Davom etasizmi?");return}
  if(d.x==="back"){try{if(history.state&&history.state.a)history.back();else backAcc()}catch(e){backAcc()}return}
@@ -650,6 +673,7 @@ hb.addEventListener("click",()=>set(!B.classList.contains("nopen")));document.ge
 document.querySelector("nav.side").addEventListener("click",e=>{if(e.target.closest("button"))setTimeout(()=>set(false),0)});
 new MutationObserver(()=>{const o=document.querySelector("nav.side button.on");document.getElementById("mt").textContent=o?o.firstChild.textContent.trim():""}).observe(document.querySelector("nav.side"),{subtree:true,attributes:true,attributeFilter:["class"]});
 {const o=document.querySelector("nav.side button.on");document.getElementById("mt").textContent=o?o.firstChild.textContent.trim():""}
-addEventListener("keydown",e=>{if(e.key==="Escape")set(false)})})();</script>
+addEventListener("keydown",e=>{if(e.key==="Escape")set(false)})})();document.addEventListener("change",e=>{if(e.target&&e.target.id==="as_pl")act({act:"plang",login:e.target.dataset.l,lang:e.target.value})});   /* v67 CO */
+</script>
 </body>
 </html>
