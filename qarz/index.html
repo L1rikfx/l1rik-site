@@ -232,7 +232,7 @@ button{cursor:pointer;border:0;background:none}
 <script>
 const tg = window.Telegram && Telegram.WebApp;
 /* Private app: only these Telegram user IDs may open it. Empty = not locked yet. */
-const OWNER_IDS = [];
+const OWNER_IDS = [942240979];
 const ME = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
 const LOCKED = OWNER_IDS.length > 0 && !OWNER_IDS.includes(ME);
 if (tg) { tg.ready(); tg.expand(); if (tg.colorScheme === 'dark') document.body.classList.add('dark');
