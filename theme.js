@@ -1,0 +1,173 @@
+/* L1rik day / night theme (NEXT DU, 2026-12-10).
+ * CONTENTS: 1 settings · 2 colour maths · 3 stylesheet pass · 4 element pass · 5 button · 6 start
+ * Each page keeps its own native colours. <script src="/theme.js" data-native="dark|light"> placed right
+ * after the page styles. If the chosen theme differs from the page's native one, every colour in the
+ * stylesheets, inline styles and SVG fill/stroke is mapped at load time (MutationObserver covers later
+ * renders). Choice: localStorage "l1theme"; first visit follows the device setting. Toggle = reload. */
+(function () {
+  "use strict";
+  /* 1 Settings */
+  var me = document.currentScript, NATIVE = (me && me.getAttribute("data-native")) || "dark", KEY = "l1theme";
+  function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function save(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  var want = stored();
+  if (want !== "light" && want !== "dark")
+    want = (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", want);
+  var MODE = want === NATIVE ? null : (want === "light" ? "toLight" : "toDark");
+  // Hand-picked pairs for the main palettes (public dark site <-> admin light panel).
+  var FIX = {
+    toLight: { "070b1a": "f5f6fa", "06070d": "f5f6fa", "0e1530": "ffffff", "0a0c15": "ffffff", "232c52": "e1e3ee",
+      "1c2131": "e1e3ee", "eef2ff": "141629", "f3f4f8": "141629", "8e9ac0": "5a5d78", "b3b8c8": "4a4d68",
+      "7d8399": "6b6e8f", "7c5cff": "6d4aff", "7c5dff": "6d4aff", "a78bfa": "5b4bdb", "a48bff": "5b4bdb",
+      "c4b5fd": "4c3bc4", "26d086": "0e8a4f", "00d084": "0e8a4f", "ff7a7a": "c23b22" },
+    toDark: { "f5f6fa": "070b1a", "ffffff": "0e1530", "e1e3ee": "232c52", "141629": "eef2ff", "5a5d78": "8e9ac0",
+      "0e8a4f": "26d086", "c23b22": "ff7a7a", "9a5b00": "f0b14a", "6d4aff": "8b6dff", "14152b": "0a0f24",
+      "eef0f6": "18203f", "d5d8e6": "2c365f" }
+  };
+
+  /* 2 Colour maths */
+  var RX = /#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3,4}\b|rgba?\([^)]*\)|\b(white|black)\b/g;
+  function parse(c) {
+    c = c.toLowerCase();
+    if (c === "white") return [255, 255, 255, 1];
+    if (c === "black") return [0, 0, 0, 1];
+    if (c[0] === "#") {
+      var h = c.slice(1);
+      if (h.length < 6) h = h.split("").map(function (x) { return x + x; }).join("");
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16),
+        h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1];
+    }
+    var n = c.replace(/rgba?\(|\)/g, "").split(/[\s,\/]+/).filter(Boolean).map(parseFloat);
+    if (n.length < 3 || n.some(isNaN)) return null;
+    return [n[0], n[1], n[2], n.length > 3 ? (n[3] > 1 ? n[3] / 100 : n[3]) : 1];
+  }
+  function hex6(r, g, b) { return [r, g, b].map(function (x) { return ("0" + Math.round(x).toString(16)).slice(-2); }).join(""); }
+  function toHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+    if (d) {
+      s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6;
+    }
+    return [h, s, l];
+  }
+  function toRgb(h, s, l) {
+    function f(p, q, t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
+    if (!s) return [l * 255, l * 255, l * 255];
+    var q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    return [f(p, q, h + 1 / 3) * 255, f(p, q, h) * 255, f(p, q, h - 1 / 3) * 255];
+  }
+  function chroma(p) { return (Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2])) / 255; }   // greyness test (HSL saturation is unreliable near white)
+  var memo = {}, done = {};   // done = colours this script produced (keeps the pass idempotent)
+  function map(c, keepWhite, isText) {
+    var k = c + (keepWhite ? "!" : "") + (isText ? "t" : "");
+    if (memo[k]) return memo[k];
+    var p = parse(c); if (!p) return c;
+    var a = p[3], hx = hex6(p[0], p[1], p[2]), out;
+    if (done[hx + "/" + (+a.toFixed(3))]) return c;
+    if (keepWhite && hx === "ffffff") return c;
+    if (isText) {   // text that is already light in a light page (or dark in a dark page) sits on its own surface: keep
+      var t = toHsl(p[0], p[1], p[2]);
+      if (chroma(p) < .12 && (MODE === "toDark" ? t[2] > .7 : t[2] < .3)) return c;
+    }
+    if (MODE === "toDark" && a < 1 && p[0] > 230 && p[1] > 230 && p[2] > 230) return c;   // light glass on a dark surface
+    if (FIX[MODE][hx]) out = FIX[MODE][hx];
+    else {
+      var hsl = toHsl(p[0], p[1], p[2]), h = hsl[0], s = hsl[1], l = hsl[2], grey = chroma(p) < .12;
+      if (MODE === "toLight") {
+        if (grey) l = 1 - l * .92;
+        else if (l < .3) { l = .93; s *= .6; }
+        else if (l > .7) l = .42;
+      } else {
+        if (grey) { h = .64; s = .35; l = l > .5 ? .05 + (1 - l) * .9 : .92 - l * .5; }
+        else if (l > .85) { l = .17; s *= .6; }
+        else if (l < .58) l = .64;
+      }
+      var rgb = toRgb(h, s, l); out = hex6(rgb[0], rgb[1], rgb[2]);
+    }
+    var o = parseInt(out, 16), r = o >> 16, g = (o >> 8) & 255, b = o & 255;
+    done[out + "/" + (+a.toFixed(3))] = 1;
+    return (memo[k] = a < 1 ? "rgba(" + r + "," + g + "," + b + "," + (+a.toFixed(3)) + ")" : "#" + out);
+  }
+  function mapStr(v, keepWhite, isText) { return v.replace(RX, function (m) { return map(m, keepWhite, isText); }); }
+  function saturatedBg(st) {
+    var bg = st.getPropertyValue("background-color") || st.getPropertyValue("background");
+    var vm = bg && bg.match(/var\((--[\w-]+)/);
+    if (vm) bg = getComputedStyle(document.documentElement).getPropertyValue(vm[1]);
+    var m = bg && bg.match(RX); if (!m) return false;
+    var p = parse(m[0]); if (!p) return false;
+    var hsl = toHsl(p[0], p[1], p[2]);
+    return (hsl[1] > .4 && hsl[2] > .3 && hsl[2] < .72) || (MODE === "toDark" && hsl[2] < .25);   // coloured button, or a surface that is already dark
+  }
+  var SKIP = /shadow/;
+  function mapDecl(st) {
+    var keep = saturatedBg(st);   // white text on a coloured button stays white
+    for (var i = 0; i < st.length; i++) {
+      var pr = st[i]; if (SKIP.test(pr)) continue;
+      var v = st.getPropertyValue(pr); if (!v || !RX.test(v)) { RX.lastIndex = 0; continue; }
+      RX.lastIndex = 0;
+      var nv = mapStr(v, keep && pr === "color", pr === "color");
+      if (nv !== v) st.setProperty(pr, nv, st.getPropertyPriority(pr));
+    }
+  }
+
+  /* 3 Stylesheet pass */
+  function walk(rules) {
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (r.style) mapDecl(r.style);
+      if (r.cssRules) walk(r.cssRules);
+    }
+  }
+  function sheets() { for (var i = 0; i < document.styleSheets.length; i++) { var s = document.styleSheets[i]; if (s.__l1t) continue; try { walk(s.cssRules); s.__l1t = 1; } catch (e) {} } }
+
+  /* 4 Element pass (inline styles, SVG attributes, later renders) */
+  var ATTR = ["fill", "stroke", "stop-color", "color", "bgcolor"];
+  function el(n) {
+    if (n.nodeType !== 1) return;
+    if (n.tagName === "STYLE") { sheets(); return; }
+    if (n.getAttribute("style")) mapDecl(n.style);
+    for (var i = 0; i < ATTR.length; i++) { var v = n.getAttribute(ATTR[i]); if (v && v.indexOf("url(") < 0) { var nv = mapStr(v); if (nv !== v) n.setAttribute(ATTR[i], nv); } }
+  }
+  function tree(root) { el(root); var all = root.querySelectorAll ? root.querySelectorAll("*") : []; for (var i = 0; i < all.length; i++) el(all[i]); }
+
+  /* 5 Button */
+  function button() {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "l1theme";
+    b.title = want === "dark" ? "Kunduzgi ko'rinish / Light" : "Tungi ko'rinish / Dark";
+    b.textContent = want === "dark" ? "☀️" : "🌙";
+    b.onclick = function () { save(want === "dark" ? "light" : "dark"); location.reload(); };
+    var st = "cursor:pointer;font-size:16px;line-height:1;border-radius:10px;width:38px;height:38px;flex:none;padding:0;" +
+      "display:inline-flex;align-items:center;justify-content:center;border:1px solid " +
+      (want === "dark" ? "#232c52;background:#0e1530" : "#e1e3ee;background:#ffffff");
+    var narrow = window.innerWidth < 520 && !document.querySelector("[data-theme-btn]");
+    var spot = narrow ? null : document.querySelector("[data-theme-btn]") || document.querySelector("header .lang") || document.querySelector("header");
+    if (spot && spot.matches && spot.matches("[data-theme-btn]")) spot.appendChild(b);
+    else if (spot && spot.classList.contains("lang")) spot.parentNode.insertBefore(b, spot);
+    else if (spot) spot.appendChild(b);
+    else { st += "position:fixed;left:12px;bottom:12px;z-index:9999;box-shadow:0 2px 10px rgba(0,0,0,.25)"; document.documentElement.appendChild(b); }
+    b.setAttribute("style", st);
+  }
+
+  /* 6 Start */
+  if (MODE) {
+    sheets();
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", map(meta.getAttribute("content")));
+  }
+  function ready() {
+    if (MODE) {
+      sheets(); tree(document.body);
+      new MutationObserver(function (ms) {
+        ms.forEach(function (m) {
+          if (m.type === "attributes") { if (!m.target.__l1busy) { m.target.__l1busy = 1; el(m.target); m.target.__l1busy = 0; } }
+          else m.addedNodes.forEach(tree);
+        });
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "fill", "stroke"] });
+    }
+    button();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready); else ready();
+})();
