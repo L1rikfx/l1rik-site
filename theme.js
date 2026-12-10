@@ -127,7 +127,12 @@
   function el(n) {
     if (n.nodeType !== 1) return;
     if (n.tagName === "STYLE") { sheets(); return; }
-    if (n.getAttribute("style")) mapDecl(n.style);
+    var sa = n.getAttribute("style");
+    if (sa) {
+      mapDecl(n.style);
+      sa = n.getAttribute("style");   // a shorthand with var() hides its colours from the CSSOM longhands: map the raw text
+      if (sa && sa.indexOf("var(") >= 0) { var ns = mapStr(sa); RX.lastIndex = 0; if (ns !== sa) n.setAttribute("style", ns); }
+    }
     for (var i = 0; i < ATTR.length; i++) { var v = n.getAttribute(ATTR[i]); if (v && v.indexOf("url(") < 0) { var nv = mapStr(v); if (nv !== v) n.setAttribute(ATTR[i], nv); } }
   }
   function tree(root) { el(root); var all = root.querySelectorAll ? root.querySelectorAll("*") : []; for (var i = 0; i < all.length; i++) el(all[i]); }
@@ -141,7 +146,7 @@
     b.onclick = function () { save(want === "dark" ? "light" : "dark"); location.reload(); };
     var st = "cursor:pointer;font-size:16px;line-height:1;border-radius:10px;width:38px;height:38px;flex:none;padding:0;" +
       "display:inline-flex;align-items:center;justify-content:center;border:1px solid " +
-      (want === "dark" ? "#232c52;background:#0e1530" : "#e1e3ee;background:#ffffff");
+      (want === "dark" ? "#232c52;background:#0e1530;" : "#e1e3ee;background:#ffffff;");
     var narrow = window.innerWidth < 520 && !document.querySelector("[data-theme-btn]");
     var spot = narrow ? null : document.querySelector("[data-theme-btn]") || document.querySelector("header .lang") || document.querySelector("header");
     if (spot && spot.matches && spot.matches("[data-theme-btn]")) spot.appendChild(b);
