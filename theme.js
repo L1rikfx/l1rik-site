@@ -3,7 +3,7 @@
  * Each page keeps its own native colours. <script src="/theme.js" data-native="dark|light"> placed right
  * after the page styles. If the chosen theme differs from the page's native one, every colour in the
  * stylesheets, inline styles and SVG fill/stroke is mapped at load time (MutationObserver covers later
- * renders). Choice: localStorage "l1theme"; first visit follows the device setting. Toggle = reload. */
+ * renders). Choice: localStorage "l1theme"; first visit = light (user 2026-12-11). Toggle = reload. */
 (function () {
   "use strict";
   /* 1 Settings */
@@ -11,8 +11,7 @@
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function save(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
   var want = stored();
-  if (want !== "light" && want !== "dark")
-    want = (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+  if (want !== "light" && want !== "dark") want = "light";   // DU (user 2026-12-11): default light everywhere, dark only by the button
   document.documentElement.setAttribute("data-theme", want);
   var MODE = want === NATIVE ? null : (want === "light" ? "toLight" : "toDark");
   // Hand-picked pairs for the main palettes (public dark site <-> admin light panel).
