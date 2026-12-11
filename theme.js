@@ -3,7 +3,9 @@
  * Each page keeps its own native colours. <script src="/theme.js" data-native="dark|light"> placed right
  * after the page styles. If the chosen theme differs from the page's native one, every colour in the
  * stylesheets, inline styles and SVG fill/stroke is mapped at load time (MutationObserver covers later
- * renders). Choice: localStorage "l1theme"; first visit = light (user 2026-12-11). Toggle = reload. */
+ * renders). Choice: localStorage "l1theme"; first visit = light (user 2026-12-11). Toggle = reload.
+ * NEXT EA.6: data-native="vars" = page with its own [data-theme=dark] variables (no mapping); body[data-theme-menu] = page
+ * draws the button itself (window.l1themeToggle / l1themeIcon / l1themeLabel). */
 (function () {
   "use strict";
   /* 1 Settings */
@@ -13,7 +15,9 @@
   var want = stored();
   if (want !== "light" && want !== "dark") want = "light";   // DU (user 2026-12-11): default light everywhere, dark only by the button
   document.documentElement.setAttribute("data-theme", want);
-  var MODE = want === NATIVE ? null : (want === "light" ? "toLight" : "toDark");
+  // NEXT EA.6 (user 2026-12-11): data-native="vars" = the page has its own hand-made dark set ([data-theme=dark] CSS variables),
+  // so no automatic colour mapping at all (admin.html).
+  var MODE = NATIVE === "vars" || want === NATIVE ? null : (want === "light" ? "toLight" : "toDark");
   // Hand-picked pairs for the main palettes (public dark site <-> admin light panel).
   var FIX = {
     toLight: { "070b1a": "f5f6fa", "06070d": "f5f6fa", "0e1530": "ffffff", "0a0c15": "ffffff", "232c52": "e1e3ee",
@@ -147,6 +151,10 @@
     sun: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="display:block;width:18px;height:18px;flex:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' };   // line icons (the moon emoji looked like a banana, user 2026-12-11)
   function button() {
     var icon = want === "dark" ? ICON.sun : ICON.moon;
+    // NEXT EA.6: pages can draw the button themselves (admin header row); body[data-theme-menu] = no button from here
+    window.l1themeWant = want; window.l1themeIcon = icon; window.l1themeLabel = label;
+    window.l1themeToggle = function () { save(want === "dark" ? "light" : "dark"); location.reload(); };
+    if (document.body && document.body.hasAttribute("data-theme-menu")) return;
     var narrow = window.innerWidth < 900 && !document.querySelector("[data-theme-btn]");
     var menu = narrow ? document.getElementById("mnav") : null;
     var b = document.createElement(menu ? "a" : "button");
