@@ -143,8 +143,10 @@
     var l = (document.documentElement.lang || "en").slice(0, 2), t = TXT[l] || TXT.en;
     return want === "dark" ? t[1] : t[0];
   }
+  var ICON = { moon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;width:18px;height:18px;flex:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="display:block;width:18px;height:18px;flex:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' };   // line icons (the moon emoji looked like a banana, user 2026-12-11)
   function button() {
-    var icon = want === "dark" ? "☀️" : "🌙";
+    var icon = want === "dark" ? ICON.sun : ICON.moon;
     var narrow = window.innerWidth < 900 && !document.querySelector("[data-theme-btn]");
     var menu = narrow ? document.getElementById("mnav") : null;
     var b = document.createElement(menu ? "a" : "button");
@@ -152,17 +154,17 @@
     b.onclick = function (e) { e.preventDefault(); save(want === "dark" ? "light" : "dark"); location.reload(); };
     function relabel() {
       var t = label(); b.title = t; b.setAttribute("aria-label", t);
-      if (menu) b.textContent = icon + "  " + t;
+      if (menu) b.innerHTML = '<span style="display:inline-flex;align-items:center;gap:10px">' + icon + "<span></span></span>", b.querySelector("span span").textContent = t;
     }
     if (menu) {
       b.href = "#";
       var cta = menu.querySelector(".mcta");
       menu.insertBefore(b, cta || null);
     } else {
-      b.type = "button"; b.textContent = icon;
+      b.type = "button"; b.innerHTML = icon;
       var st = "cursor:pointer;font-size:16px;line-height:1;border-radius:10px;width:38px;height:38px;flex:none;padding:0;" +
         "display:inline-flex;align-items:center;justify-content:center;border:1px solid " +
-        (want === "dark" ? "#232c52;background:#0e1530;" : "#e1e3ee;background:#ffffff;");
+        (want === "dark" ? "#232c52;background:#0e1530;" : "#e1e3ee;background:#ffffff;") + (want === "dark" ? "color:#eef2ff;" : "color:#141629;");
       var spot = document.querySelector("[data-theme-btn]") || document.querySelector("header .lang") || document.querySelector("header");
       if (spot && spot.matches && spot.matches("[data-theme-btn]")) spot.appendChild(b);
       else if (spot && spot.classList.contains("lang")) spot.parentNode.insertBefore(b, spot);
