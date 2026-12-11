@@ -435,6 +435,25 @@ function vAcc(){const a=D.accounts.find(x=>String(x.login)===ACC);if(!a)return'<
  if(!ACCD)return h+'<div class="card mut">Yuklanmoqda…</div>';
  const R=ACCD.robots.filter(r=>PF==="ALL"||r.state.sym===PF);
  return h+(AT!=="u"?pairSeg(ACCD.robots):"")+({u:accU,pz:accP,hi:accHi,j:accJ}[AT]||accU)(AT==="u"?ACCD.robots:R)}
+/* worker v70 (NEXT EE.3): licence token per robot (server kid / issued / expiry + Control v4.13 check); EG.1: account history CSV export */
+const hm5=t=>new Date(t+18e6).toISOString().slice(11,16),dm5=t=>{const d=new Date(t+18e6).toISOString();return d.slice(8,10)+"."+d.slice(5,7)};
+const LCW={exp:"muddati o'tgan",sig:"imzo noto'g'ri",none:"Control olmagan",bad:"hisobga mos emas"},EXST={wait:"kutilmoqda",recv:"kelmoqda",build:"yozilmoqda",done:"tayyor",err:"xato",noans:"Control javob bermadi"};
+let EXL={},EXF="",EXT="";
+async function expLoad(l){try{const r=await api("/api/adm/export",{op:"list",login:l});EXL[l]=r.list||[];draw()}catch(e){toast("⛔ "+e.message)}}
+function licExp(a){const S=a.lic||{},C={};for(const c of(a.licC||[]))C[c.r]=c;const R=[...new Set([...Object.keys(S),...Object.keys(C)])],l=String(a.login);
+ const lic=R.length?R.map(r=>{const s=S[r],c=C[r],ex=s?s.exp*1e3:(c&&c.exp?c.exp*1e3:0),soon=ex&&ex-D.now<864e5,bad=(c&&c.st!=="ok")||soon||!s;
+  const why=[c&&c.st!=="ok"?"Control: "+(LCW[c.st]||c.st):"",soon?(ex<D.now?"muddati o'tgan":"24 soatdan kam qoldi"):"",!s?"serverda yozuv yo'q":""].filter(Boolean).join(" · ");
+  return`<div class="row"><span>${r==="strix"?"Strix":"Falcon"} · Litsenziya: <b>${esc((s&&s.kid)||(c&&c.kid)||"?")}</b>${s?` · yangilandi ${hm5(s.iat*1e3)} · ${dm5(ex)} gacha`:""}</span><span class="pill ${bad?"pr":"pg"}">${bad?"⚠ "+esc(why):"✓"}</span></div>`}).join(""):`<div class="mut">Ma'lumot yo'q (Control v4.13 va worker v70 kerak).</div>`;
+ if(!EXL[l]){EXL[l]=[];expLoad(l)}
+ const ex=EXL[l].map(x=>`<tr><td>${dm5(x.t)} ${hm5(x.t)}</td><td>${esc(x.from||"boshidan")} → ${esc(x.to||"bugungacha")}</td><td>${EXST[x.st]||esc(x.st)}</td><td>${x.st==="done"?x.rows+" qator · "+Math.ceil(x.size/1024)+" KB":""}</td><td style="text-align:right">${x.st==="done"?`<button class="btn sm ok" data-exd="${esc(x.id)}">Yuklab olish</button>`:""}</td></tr>`).join("");
+ return`<div class="grid two"><section class="card"><h2>Litsenziya (faqat egasi ko'radi)</h2>${lic}</section><section class="card"><div class="row"><h2 style="margin:0">Eksport (hisob tarixi CSV)</h2><button class="btn sm" data-exr="${esc(l)}">↻</button></div>
+ <div class="wrap" style="margin-top:8px"><input id="exf" type="date" value="${esc(EXF)}" aria-label="dan"><input id="ext" type="date" value="${esc(EXT)}" aria-label="gacha"><button class="btn ok" data-exs="${esc(l)}">Eksport so'rash</button></div>
+ <div class="mut" style="margin-top:6px">Sana bo'sh = hisobning butun tarixi (barcha savdolar, orderlar, depozit va yechishlar). Control faylni yuborgach Admin botga xabar keladi.</div>${ex?`<div class="tw"><table style="margin-top:8px">${ex}</table></div>`:""}</section></div>`}
+document.addEventListener("change",e=>{if(e.target.id==="exf")EXF=e.target.value;if(e.target.id==="ext")EXT=e.target.value});
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-exr],[data-exs],[data-exd]");if(!b)return;const d=b.dataset;
+ if(d.exr)return expLoad(d.exr);
+ if(d.exs){try{await api("/api/adm/export",{op:"start",login:d.exs,from:EXF,to:EXT});toast("Eksport so'raldi - Control faylni yuborganda Admin botga xabar keladi");expLoad(d.exs)}catch(er){toast("⛔ "+er.message)}return}
+ if(d.exd){try{const r=await api("/api/adm/export",{op:"dl",id:d.exd});location.href=API+r.url}catch(er){toast("⛔ "+er.message)}}});
 function vH(){let A=D.accounts.filter(a=>inSc(a)&&(!Q||(String(a.name||"")+" "+a.login+" "+(a.email||"")+" "+((pmap()[String(a.login)]||{}).name||"")).toLowerCase().includes(Q.toLowerCase())));
  if(ST!=="all")A=A.filter(a=>{const c=status(a)[1];return ST==="on"?c==="pg":c!=="pg"});
  let h=head("Hisoblar","Har bir MT5 hisob, robot va litsenziya")+`<div class="wrap"><input type="search" id="q" value="${esc(Q)}" placeholder="Qidirish: nom, login yoki email" aria-label="Qidirish"><select id="st" aria-label="Holat"><option value="all"${ST==="all"?" selected":""}>Holat: hammasi</option><option value="on"${ST==="on"?" selected":""}>Ishlayapti</option><option value="bad"${ST==="bad"?" selected":""}>Diqqat kerak</option></select><button class="btn" data-x="allc">${ALLC?"Qisqa ko'rinish":"Barcha ustunlar"}</button><button class="btn" data-x="hcp" aria-expanded="${HCP}">⚙ Qisqa ko'rinish ustunlari</button><button class="btn" data-x="csv">Excel uchun yuklab olish (CSV)</button></div>`;
