@@ -1,5 +1,5 @@
 /* L1rik day / night theme (NEXT DU, 2026-12-10).
- * CONTENTS: 1 settings · 2 colour maths · 3 stylesheet pass · 4 element pass · 5 button · 6 start
+ * CONTENTS: 1 settings · 2 colour maths · 3 stylesheet pass · 4 element pass · 5 button · 5b language switch · 6 start
  * Each page keeps its own native colours. <script src="/theme.js" data-native="dark|light"> placed right
  * after the page styles. If the chosen theme differs from the page's native one, every colour in the
  * stylesheets, inline styles and SVG fill/stroke is mapped at load time (MutationObserver covers later
@@ -136,23 +136,68 @@
   }
   function tree(root) { el(root); var all = root.querySelectorAll ? root.querySelectorAll("*") : []; for (var i = 0; i < all.length; i++) el(all[i]); }
 
-  /* 5 Button */
+  /* 5 Button (NEXT DX, user 2026-12-11): label follows the page language; on phones it is a row in the
+   * mobile menu (#mnav), on pages without that menu it sits in the header before the language switch. */
+  var TXT = { en: ["Dark mode", "Light mode"], ru: ["Тёмная тема", "Светлая тема"], uz: ["Tungi ko'rinish", "Kunduzgi ko'rinish"] };
+  function label() {
+    var l = (document.documentElement.lang || "en").slice(0, 2), t = TXT[l] || TXT.en;
+    return want === "dark" ? t[1] : t[0];
+  }
   function button() {
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "l1theme";
-    b.title = want === "dark" ? "Kunduzgi ko'rinish / Light" : "Tungi ko'rinish / Dark";
-    b.textContent = want === "dark" ? "☀️" : "🌙";
-    b.onclick = function () { save(want === "dark" ? "light" : "dark"); location.reload(); };
-    var st = "cursor:pointer;font-size:16px;line-height:1;border-radius:10px;width:38px;height:38px;flex:none;padding:0;" +
-      "display:inline-flex;align-items:center;justify-content:center;border:1px solid " +
-      (want === "dark" ? "#232c52;background:#0e1530;" : "#e1e3ee;background:#ffffff;");
-    var narrow = window.innerWidth < 520 && !document.querySelector("[data-theme-btn]");
-    var spot = narrow ? null : document.querySelector("[data-theme-btn]") || document.querySelector("header .lang") || document.querySelector("header");
-    if (spot && spot.matches && spot.matches("[data-theme-btn]")) spot.appendChild(b);
-    else if (spot && spot.classList.contains("lang")) spot.parentNode.insertBefore(b, spot);
-    else if (spot) spot.appendChild(b);
-    else { st += "position:fixed;left:12px;bottom:12px;z-index:9999;box-shadow:0 2px 10px rgba(0,0,0,.25)"; document.documentElement.appendChild(b); }
-    b.setAttribute("style", st);
+    var icon = want === "dark" ? "☀️" : "🌙";
+    var narrow = window.innerWidth < 900 && !document.querySelector("[data-theme-btn]");
+    var menu = narrow ? document.getElementById("mnav") : null;
+    var b = document.createElement(menu ? "a" : "button");
+    b.className = "l1theme";
+    b.onclick = function (e) { e.preventDefault(); save(want === "dark" ? "light" : "dark"); location.reload(); };
+    function relabel() {
+      var t = label(); b.title = t; b.setAttribute("aria-label", t);
+      if (menu) b.textContent = icon + "  " + t;
+    }
+    if (menu) {
+      b.href = "#";
+      var cta = menu.querySelector(".mcta");
+      menu.insertBefore(b, cta || null);
+    } else {
+      b.type = "button"; b.textContent = icon;
+      var st = "cursor:pointer;font-size:16px;line-height:1;border-radius:10px;width:38px;height:38px;flex:none;padding:0;" +
+        "display:inline-flex;align-items:center;justify-content:center;border:1px solid " +
+        (want === "dark" ? "#232c52;background:#0e1530;" : "#e1e3ee;background:#ffffff;");
+      var spot = document.querySelector("[data-theme-btn]") || document.querySelector("header .lang") || document.querySelector("header");
+      if (spot && spot.matches && spot.matches("[data-theme-btn]")) spot.appendChild(b);
+      else if (spot && spot.classList.contains("lang")) spot.parentNode.insertBefore(b, spot);
+      else if (spot) spot.appendChild(b);
+      else { st += "position:fixed;left:12px;bottom:12px;z-index:9999;box-shadow:0 2px 10px rgba(0,0,0,.25)"; document.documentElement.appendChild(b); }
+      b.setAttribute("style", st);
+    }
+    relabel();
+    new MutationObserver(relabel).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  }
+
+  /* 5b Language switch (NEXT DX, user 2026-12-11): the EN / RU buttons become one button that shows the
+   * current language; a tap opens the list, picking a language closes it. Each page keeps its own
+   * button handlers (set(lang)), this only shows / hides the buttons. */
+  function langMenu() {
+    var css = document.createElement("style");
+    css.textContent = ".lang.l1dd{position:relative;display:inline-flex}" +
+      ".lang.l1dd button:not(.on){display:none}" +
+      ".lang.l1dd button.on::after{content:' \\25BE';font-size:11px}" +
+      ".lang.l1dd.open{z-index:40}" +
+      ".lang.l1dd.open button:not(.on){display:block;position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card,#0e1530);color:var(--ink,#eef2ff);box-shadow:0 4px 14px rgba(0,0,0,.25)}" +
+      ".lang.l1dd.open button:not(.on)~button:not(.on){top:calc(200% + 8px)}";
+    document.head.appendChild(css);
+    var groups = document.querySelectorAll(".lang");
+    for (var i = 0; i < groups.length; i++) (function (g) {
+      if (g.querySelectorAll("button").length < 2) return;
+      g.classList.add("l1dd");
+      g.addEventListener("click", function (e) {
+        var t = e.target.closest ? e.target.closest("button") : null;
+        if (!t) return;
+        if (t.classList.contains("on") && !g.classList.contains("open")) { g.classList.add("open"); e.stopImmediatePropagation(); e.preventDefault(); return; }
+        g.classList.remove("open");
+      }, true);
+      document.addEventListener("click", function (e) { if (!g.contains(e.target)) g.classList.remove("open"); });
+    })(groups[i]);
   }
 
   /* 6 Start */
@@ -171,7 +216,7 @@
         });
       }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "fill", "stroke"] });
     }
-    button();
+    button(); langMenu();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready); else ready();
 })();
