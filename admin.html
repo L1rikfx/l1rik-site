@@ -6,14 +6,14 @@
 <title>L1RIK Control — Admin</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/geist.css">
 <style>
 /* Site admin dashboard (2026-11-26). Own page for wide screens; data from app.l1rik.com /api/adm/* with the owner session cookie. */
 /* NEXT EA.6 (user 2026-12-11): every colour is a variable; dark = hand-made set, same as the public dark pages (no automatic mapping) */
 :root{--bg:#F5F6FA;--card:#FFFFFF;--bd:#E1E3EE;--txt:#141629;--mut:#5A5D78;--g:#0E8A4F;--r:#C23B22;--a:#9A5B00;--pur:#6D4AFF;--navy:#14152B;--pur2:#5B3FD9;--mut2:#8E90B8;--bd2:#EEF0F6;--bd3:#D5D8E6;--gbg:#E6F6EE;--gbd:#A8DFC2;--rbg:#FDEDEA;--rbd:#F3C6BE;--abg:#FFF4E0;--abd:#F2D49B;--pbg:#EEEAFF;--pbd:#C9BDFF;--sh:rgba(20,22,43,.15)}
 [data-theme=dark]{color-scheme:dark;--bg:#070b1a;--card:#0e1530;--bd:#232c52;--txt:#eef2ff;--mut:#8e9ac0;--g:#26d086;--r:#ff7a7a;--a:#f0b14a;--pur:#7c5cff;--navy:#0a0f24;--pur2:#a48bff;--mut2:#6f7aa3;--bd2:#18203f;--bd3:#2c365f;--gbg:rgba(38,208,134,.13);--gbd:rgba(38,208,134,.38);--rbg:rgba(255,122,122,.13);--rbd:rgba(255,122,122,.38);--abg:rgba(240,177,74,.13);--abd:rgba(240,177,74,.38);--pbg:rgba(124,92,255,.15);--pbd:rgba(124,92,255,.45);--sh:rgba(0,0,0,.45)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;font-size:14px}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:Geist,system-ui,sans-serif;font-size:14px}
 a{color:var(--pur2)}
 .app{display:flex;flex-wrap:wrap;min-height:100vh}
 nav.side{flex:1 1 230px;max-width:250px;background:var(--navy);color:#E6E6F2;padding:22px 12px;display:flex;flex-direction:column;gap:3px}
@@ -73,7 +73,7 @@ body.hide .money{filter:blur(7px)}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.pcard{border:1px solid var(--bd);border-radius:12px;padding:12px 14px;background:var(--card)}
 .trk2{position:relative;height:8px;border-radius:5px;margin-top:10px;background:linear-gradient(90deg,var(--r),var(--bd3) 45%,var(--g))}.trk2 i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--navy);transform:translateX(-50%)}
 th .srt{all:unset;cursor:pointer;font-weight:600;color:var(--mut)}th .srt:hover{color:var(--txt)}th .srt:focus-visible{outline:2px solid var(--pur);border-radius:4px}th[aria-sort=ascending] .srt,th[aria-sort=descending] .srt{color:var(--pur)}
-svg text{font-family:Inter,sans-serif}
+svg text{font-family:Geist,system-ui,sans-serif}
 @media (max-width:900px){[style*="span 2"]{grid-column:auto!important}main{padding:16px}nav.side{max-width:none;flex-basis:100%;flex-direction:row;flex-wrap:wrap}.brand{width:100%;padding-bottom:8px}.kv{font-size:20px}.card svg[viewBox$="220"],.card svg[viewBox$="160"]{height:auto!important}}
 .mbar,#nbk{display:none}@media(max-width:900px){.app{align-content:flex-start}.mbar{display:flex;align-items:center;gap:12px;flex:1 1 100%;position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;padding:10px 14px}.mbar button{all:unset;cursor:pointer;font-size:24px;line-height:1;padding:4px 8px;border-radius:8px}.mbar b{font-size:16px}.mbar .mt{margin-left:auto;font-size:14px;color:var(--bd3)}nav.side{position:fixed!important;top:0;left:0;bottom:0;width:272px;max-width:85vw!important;flex-direction:column!important;flex-wrap:nowrap!important;overflow-y:auto;z-index:50;transform:translateX(-105%);transition:transform .22s ease;padding:18px 12px!important}nav.side .brand{width:auto}.ng{width:auto!important;padding:14px 12px 4px!important}body.nopen nav.side{transform:none;box-shadow:8px 0 30px rgba(0,0,0,.35)}body.nopen #nbk{display:block;position:fixed;inset:0;background:rgba(10,10,30,.45);z-index:40}body.nopen{overflow:hidden}}
 .prow{min-width:0}.prow .row{flex-wrap:wrap;gap:6px}.prow .wrap{flex-wrap:wrap}main,section.card{max-width:100%;overflow-x:auto}
