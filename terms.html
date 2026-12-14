@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terms | L1rik</title>
 <meta name="description" content="L1rik terms of sale: licences, plans, payment and refunds.">
-<link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/geist.css">
-<link rel="icon" href="/logo.svg" type="image/svg+xml"><meta name="theme-color" content="#070b1a"><style>:root{--bg:#070b1a;--card:#0e1530;--line:#232c52;--ink:#eef2ff;--mut:#8e9ac0;--acc:#6d4aff;--acc2:#a78bfa}
+<link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/geist.css"><link rel="stylesheet" href="/tokens.css">
+<link rel="icon" href="/logo.svg" type="image/svg+xml"><meta name="theme-color" content="#070b1a"><style>:root{--bg:var(--k-070b1a);--card:var(--k-0e1530);--line:var(--k-232c52);--ink:var(--k-eef2ff);--mut:var(--k-8e9ac0);--acc:var(--k-6d4aff);--acc2:var(--k-a78bfa)}
 *{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.7 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 .wrap{width:min(820px,100%);margin:0 auto;padding:22px max(4vw,16px)}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
-.logo{font-weight:800;font-size:24px;color:var(--ink);text-decoration:none}.logo span{color:var(--acc2)}
+.logo{font-weight:700;font-size:24px;color:var(--ink);text-decoration:none}.logo span{color:var(--acc2)}
 .lang{display:flex;gap:6px}.lang button{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:9px;padding:7px 11px;font:600 13px inherit;cursor:pointer;min-width:44px}
-.lang button.on{background:var(--acc);border-color:var(--acc);color:#fff}h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin-bottom:6px}
-h2{font-size:20px;margin:28px 0 8px}p,li{color:#c9d1ee}ul,ol{padding-left:22px;display:grid;gap:6px}.upd{color:var(--mut);font-size:14px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}a{color:var(--acc2)}code{background:#1a2246;padding:1px 6px;border-radius:6px}
+.lang button.on{background:var(--acc);border-color:var(--acc);color:var(--k-ffffff)}h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin-bottom:6px}
+h2{font-size:20px;margin:28px 0 8px}p,li{color:var(--k-c9d1ee)}ul,ol{padding-left:22px;display:grid;gap:6px}.upd{color:var(--mut);font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}a{color:var(--acc2)}code{background:var(--k-1a2246);padding:1px 6px;border-radius:6px}
 footer{border-top:1px solid var(--line);margin-top:40px;padding-top:16px;color:var(--mut);font-size:14px;display:flex;gap:16px;flex-wrap:wrap}
 html[lang=en] [lang=ru],html[lang=ru] [lang=en]{display:none}@media(max-width:360px){h1{font-size:24px}}</style>
-<script src="/theme.js" data-native="dark"></script></head><body><div class="wrap">
+<script src="/theme.js" data-native="vars"></script></head><body><div class="wrap">
 <header><a class="logo" href="/">L1rik<span>.</span></a><div class="lang" role="group" aria-label="Language"><button data-l="en" class="on">EN</button><button data-l="ru">RU</button></div></header>
 <article lang="en"><h1>Terms of sale</h1><p class="upd">Last updated: 2 December 2026</p>
 <h2 id="age">0. Age</h2><p>Our products and services are only for people aged 18 or older (or the age of majority in your country, if higher). By buying you confirm that you meet this requirement.</p><h2>1. What you buy</h2><p>L1rik sells software for MetaTrader 5: automated trading programs ("robots") and their setup guides. You receive a licence to use the robot for your own trading. We do not manage your money, do not accept deposits and do not trade on your behalf.</p>
@@ -41,5 +41,5 @@ document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>s(b.dataset.l
 <script>/* NEXT EH.6: contents list at the top of each language block, so the long page reads in sections */
 document.querySelectorAll('article').forEach(function(a,k){var hs=a.querySelectorAll('h2');if(hs.length<4)return;var ru=a.lang==='ru',n=document.createElement('nav');n.className='toc';n.setAttribute('aria-label',ru?'Содержание':'Contents');
 var h='<b>'+(ru?'Содержание':'Contents')+'</b><ul>';hs.forEach(function(x,i){if(!x.id)x.id=(ru?'r':'s')+i;h+='<li><a href="#'+x.id+'">'+x.textContent+'</a></li>'});n.innerHTML=h+'</ul>';var u=a.querySelector('.upd');(u||a.firstElementChild).after(n)});</script>
-<style>.toc{border:1px solid var(--line,#232c52);border-radius:14px;padding:14px 18px;margin:18px 0 26px}.toc b{display:block;margin-bottom:6px}.toc ul{margin:0;padding:0;list-style:none;columns:2;column-gap:28px}.toc li{margin:3px 0;break-inside:avoid}@media(max-width:560px){.toc ul{columns:1}}</style>
+<style>.toc{border:1px solid var(--line,var(--k-232c52-2));border-radius:14px;padding:14px 18px;margin:18px 0 26px}.toc b{display:block;margin-bottom:6px}.toc ul{margin:0;padding:0;list-style:none;columns:2;column-gap:28px}.toc li{margin:3px 0;break-inside:avoid}@media(max-width:560px){.toc ul{columns:1}}</style>
 </body></html>

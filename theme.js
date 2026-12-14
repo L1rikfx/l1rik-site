@@ -225,6 +225,8 @@
     if (meta) meta.setAttribute("content", map(meta.getAttribute("content")));
   }
   function ready() {
+    // NEXT EH.3 (2026-12-14): token pages (data-native="vars") take the browser bar colour from tokens.css --theme-color
+    if (NATIVE === "vars") { var tm = document.querySelector('meta[name="theme-color"]'), tc = getComputedStyle(document.documentElement).getPropertyValue("--theme-color").trim(); if (tm && tc) tm.setAttribute("content", tc); }
     if (MODE) {
       sheets(); tree(document.body);
       new MutationObserver(function (ms) {

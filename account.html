@@ -8,14 +8,14 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#070b1a">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/geist.css">
+<link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/geist.css"><link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/site.css">
-<script src="/theme.js" data-native="dark"></script>
+<script src="/theme.js" data-native="vars"></script>
 </head>
 <body>
 <div class="wrap">
 <header>
- <a class="logo" href="/" aria-label="L1rik home"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="110" fill="#6d4dff"/><path d="M150 128v232h120M318 190l46-40v210" fill="none" stroke="#fff" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/><circle cx="396" cy="396" r="22" fill="#26d086"/></svg><b>L1rik<span>.</span></b></a>
+ <a class="logo" href="/" aria-label="L1rik home"><svg viewBox="0 0 512 512" aria-hidden="true"><rect style="fill:var(--k-6d4dff)" width="512" height="512" rx="110"/><path style="stroke:var(--k-ffffff)" d="M150 128v232h120M318 190l46-40v210" fill="none" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/><circle style="fill:var(--k-26d086)" cx="396" cy="396" r="22"/></svg><b>L1rik<span>.</span></b></a>
  <div class="lang" role="group" aria-label="Language"><button data-l="en" class="on">EN</button><button data-l="ru">RU</button></div>
 </header>
 <main>
@@ -51,7 +51,7 @@ function licH(m){if(!LIC)return'';let h='<section class="card"><b>'+m.lh+'</b>';
  for(const x of LIC){const st=!x.start?m.lst0+' '+dt(x.actBy):!x.exp?m.lst2:x.active?m.lst1+' '+dt(x.exp):m.lst3+' '+dt(x.exp),can=!x.acc||!x.acc.next||x.acc.next<=Date.now(),ed=ED[x.id]||!x.acc;
   h+='<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><div class="it"><div><b>'+NMR[x.r]+'</b><div class="mut">'+PNM[L][x.p]+', <span class="'+(x.active?'ok':'err')+'">'+st+'</span></div></div>'+(x.active?'':'<a class="btn" href="/#robots">'+m.lrenew+'</a>')+'</div>';
   h+='<div class="mut" style="margin-top:8px">'+m.lacc+'</div>';
-  if(ed&&can)h+='<div class="row" style="margin-top:6px"><input data-ll="'+x.id+'" inputmode="numeric" placeholder="'+m.llog+'" value="'+esc(x.acc?x.acc.login:'')+'" style="flex:1 1 140px;height:44px;border-radius:10px;border:1px solid var(--line);background:#070b1a;color:var(--ink);padding:0 12px;font:inherit"><input data-ls="'+x.id+'" placeholder="'+m.lsrv+'" value="'+esc(x.acc?x.acc.srv:'')+'" style="flex:2 1 220px;height:44px;border-radius:10px;border:1px solid var(--line);background:#070b1a;color:var(--ink);padding:0 12px;font:inherit"><button class="btn" type="button" data-lsave="'+x.id+'">'+m.lsave+'</button></div><p class="err" data-le="'+x.id+'"></p>';
+  if(ed&&can)h+='<div class="row" style="margin-top:6px"><input data-ll="'+x.id+'" inputmode="numeric" placeholder="'+m.llog+'" value="'+esc(x.acc?x.acc.login:'')+'" style="flex:1 1 140px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--k-070b1a);color:var(--ink);padding:0 12px;font:inherit"><input data-ls="'+x.id+'" placeholder="'+m.lsrv+'" value="'+esc(x.acc?x.acc.srv:'')+'" style="flex:2 1 220px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--k-070b1a);color:var(--ink);padding:0 12px;font:inherit"><button class="btn" type="button" data-lsave="'+x.id+'">'+m.lsave+'</button></div><p class="err" data-le="'+x.id+'"></p>';
   else h+='<div class="it" style="margin-top:6px"><b>'+esc(x.acc.login)+', '+esc(x.acc.srv)+'</b>'+(can?'<button class="btn gh" type="button" data-lchg="'+x.id+'">'+m.lchg+'</button>':'<span class="mut">'+m.lnext+' '+dt(x.acc.next)+'</span>')+'</div>';
   h+='</div>'}
  return h+'</section>'}
