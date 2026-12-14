@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>L1rik — Backtest results</title>
-<meta name="description" content="L1rik — Automated trading robots for MetaTrader 5: gold and crypto.">
+<title>L1rik | Backtest results</title>
+<meta name="description" content="L1rik | Automated trading robots for MetaTrader 5: gold and crypto.">
 <meta name="theme-color" content="#070b1a">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="L1rik">
 <meta property="og:url" content="https://l1rik.com/results.html">
-<meta property="og:title" content="L1rik — MT5 Trading Robots for Gold and Crypto">
+<meta property="og:title" content="L1rik | MT5 Trading Robots for Gold and Crypto">
 <meta property="og:description" content="L1rik Falcon and L1rik Strix: MetaTrader 5 robots for XAUUSD, BTCUSD and ETHUSD. Backtests with Monte Carlo checks. Crypto payment.">
 <meta property="og:image" content="https://l1rik.com/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -22,7 +22,7 @@
 <style>
 /* VOICE: calm, confident, small. IDEA: a trading terminal at night. COLOUR: deep navy, violet accent, green/red ticks. TYPE: system sans. */
 .cartb{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}.cartb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#cartn{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--grn);color:#071018;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}#cartn[hidden]{display:none}.hdr{display:flex;align-items:center;gap:10px}
-:root{--bg:#070b1a;--card:#0e1530;--line:#232c52;--ink:#eef2ff;--mut:#8e9ac0;--acc:#7c5cff;--acc2:#a78bfa;--grn:#26d086}
+:root{--bg:#070b1a;--card:#0e1530;--line:#232c52;--ink:#eef2ff;--mut:#8e9ac0;--acc:#6d4aff;--acc2:#a78bfa;--grn:#26d086}
 *{box-sizing:border-box;margin:0}
 body{background:radial-gradient(1200px 600px at 80% -10%,#2a1f6b55,transparent),var(--bg);color:var(--ink);
  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
@@ -94,7 +94,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 .fl a{color:var(--mut)}.note a{color:var(--acc2)}
 
 /* v2 skin: big tight headings, pill buttons, sticky blurred header, flat dark cards */
-:root{--bg:#06070d;--card:#0a0c15;--line:#1c2131;--ink:#f3f4f8;--mut:#b3b8c8;--mut2:#7d8399;--acc:#7c5dff;--acc2:#a48bff;--grn:#00d084}
+:root{--bg:#06070d;--card:#0a0c15;--line:#1c2131;--ink:#f3f4f8;--mut:#b3b8c8;--mut2:#7d8399;--acc:#6d4aff;--acc2:#a48bff;--grn:#00d084}
 body{background:radial-gradient(900px 520px at 70% -8%,#7c5dff26,transparent 70%),var(--bg);font-family:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
 .wrap{width:min(1320px,100%);padding:0 clamp(16px,3vw,40px)}
 .topbar{position:sticky;top:0;z-index:20;background:#06070dcc;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #f3f4f80f}
@@ -144,7 +144,7 @@ button.cartb{background:none;font:inherit;cursor:pointer;padding:0}.burger{displ
 .cmpw{overflow-x:auto;padding:6px 10px}.cmp{width:100%;border-collapse:collapse;font-size:14px}.cmp th,.cmp td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}.cmp tr:last-child td{border-bottom:0}.cmp td:first-child{color:var(--mut)}.cmp th{font-size:15px}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.steps i{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-style:normal;font-weight:600;align-items:center;justify-content:center;margin-bottom:10px}.steps b{display:block}.steps p{color:var(--mut);margin:6px 0 0;font-size:14px}@media(max-width:700px){.steps{grid-template-columns:1fr}}
 .faq{display:grid;gap:10px}.faq details{margin:0;padding:14px 18px}.faq summary{cursor:pointer;font-weight:500}.faq p{color:var(--mut);margin:10px 0 0}
-</style>
+@media(max-width:360px){.hdr{gap:6px}.cartb{width:40px;height:40px}}</style>
 <script src="/theme.js" data-native="dark"></script>
 </head>
 <body>
@@ -157,28 +157,28 @@ button.cartb{background:none;font:inherit;cursor:pointer;padding:0}.burger{displ
 <div class="wrap"><section class="sec" aria-labelledby="h-bt" style="padding-top:28px">
  <h2 id="h-bt" data-k="rh">Backtest results month by month</h2>
  <p class="sub" data-k="s2p">Tested in the MetaTrader 5 strategy tester on Exness historical data.</p>
- <div class="card mo" data-mo="falcon"><div class="hd"><div><span class="tag" data-k="mtag">BACKTEST · SIMULATION</span>
-   <b data-k="mh">L1rik Falcon · Month by month · $5,000 base · January 2025 – November 2026</b></div>
+ <div class="card mo" data-mo="falcon"><div class="hd"><div><span class="tag" data-k="mtag">Backtest, simulation</span>
+   <b data-k="mh">L1rik Falcon, Month by month, $5,000 base, January 2025 – November 2026</b></div>
    <div class="tabs" role="group" aria-label="Asset"><button data-s="ALL" class="on" data-k="tall">All</button><button data-s="XAU">XAUUSD</button><button data-s="BTC">BTCUSD</button><button data-s="ETH">ETHUSD</button></div></div>
   <div class="mstats"></div>
   <svg viewBox="0 0 800 220" role="img" data-aria="falcon" aria-label="L1rik Falcon balance chart"></svg>
   <div class="mgrid"></div>
-  <p class="note" data-k="mnote">MetaTrader 5 strategy tester on Exness real-tick history (Falcon test T18, each asset run separately), fixed lot on a $5,000 base (profits not reinvested). November 2026 — to the 27th. Checked with Monte Carlo.</p>
+  <p class="note" data-k="mnote">MetaTrader 5 strategy tester on Exness real-tick history (Falcon test T18, each asset run separately), fixed lot on a $5,000 base (profits not reinvested). November 2026: to the 27th. Checked with Monte Carlo.</p>
  </div>
- <div class="card mo" data-mo="strix"><div class="hd"><div><span class="tag" data-k="mtag">BACKTEST · SIMULATION</span>
-   <b data-k="smh">L1rik Strix · Month by month · $5,000 base · January 2025 – November 2026</b></div>
+ <div class="card mo" data-mo="strix"><div class="hd"><div><span class="tag" data-k="mtag">Backtest, simulation</span>
+   <b data-k="smh">L1rik Strix, Month by month, $5,000 base, January 2025 – November 2026</b></div>
    <div class="tabs" role="group" aria-label="Asset"><button data-s="ALL" class="on" data-k="tall">All</button><button data-s="XAU">XAUUSD</button><button data-s="BTC">BTCUSD</button><button data-s="ETH">ETHUSD</button></div></div>
   <div class="mstats"></div>
   <svg viewBox="0 0 800 220" role="img" data-aria="strix" aria-label="L1rik Strix balance chart"></svg>
   <div class="mgrid"></div>
-  <p class="note" data-k="smnote">MetaTrader 5 strategy tester on Exness history (76% real ticks), risk 5% per trade on a fixed $5,000 base (profits not reinvested), commission and swap included. November 2026 — to the 23rd. Max equity drawdown (with open trades): $2,194 — 14.1% from the peak, 44% of the $5,000 base. Monte Carlo (trade order shuffled): in 95% of runs the drawdown stayed below 14.7%.</p>
+  <p class="note" data-k="smnote">MetaTrader 5 strategy tester on Exness history (76% real ticks), risk 5% per trade on a fixed $5,000 base (profits not reinvested), commission and swap included. November 2026: to the 23rd. Max equity drawdown (with open trades): $2,194: 14.1% from the peak, 44% of the $5,000 base. Monte Carlo (trade order shuffled): in 95% of runs the drawdown stayed below 14.7%.</p>
  </div>
- <div class="warn" data-k="warn"><b>Important:</b> these figures are a backtest — the robot tested on historical data, not a live account result. Live results may differ because of spread, slippage and execution. Live account results will be published on this page later.</div>
+ <div class="warn" data-k="warn"><b>Important:</b> these figures are a backtest, the robot tested on historical data, not a live account result. Live results may differ because of spread, slippage and execution. Live account results will be published on this page later.</div>
  <p><a class="cta" href="/#robots" data-k="nv5">Choose a robot</a></p>
 </section></div>
-<footer><div class="wrap"><span data-k="risk">Trading carries a high risk: you can lose the money you invest. Past results do not guarantee future results.</span><span class="fl"><a href="/guide.html" data-k="lg">Setup guide</a> · <a href="/terms.html" data-k="lt">Terms</a> · <a href="/privacy.html" data-k="lp">Privacy</a> · © 2026 L1rik</span></div></footer>
+<footer><div class="wrap"><span data-k="risk">Trading carries a high risk: you can lose the money you invest. Past results do not guarantee future results.</span><span class="fl"><a href="/guide.html" data-k="lg">Setup guide</a>&nbsp;&nbsp;&nbsp;<a href="/terms.html" data-k="lt">Terms</a>&nbsp;&nbsp;&nbsp;<a href="/privacy.html" data-k="lp">Privacy</a>&nbsp;&nbsp;&nbsp;© 2026 L1rik</span></div></footer>
 <script>
-{const T={ru:{nv1:'Подход',nv2:'Бэктест',nv3:'Роботы',nv4:'Контакты',nv5:'Выбрать робота',mtag:'БЭКТЕСТ · СИМУЛЯЦИЯ',tall:'Все',smh:'L1rik Strix · Результат по месяцам · база $5 000 · январь 2025 – ноябрь 2026',smnote:'Тестер стратегий MetaTrader 5 на истории Exness (76% реальных тиков), риск 5% на сделку от фиксированной базы $5 000 (прибыль не реинвестируется), комиссия и своп учтены. Ноябрь 2026 — по 23-е число. Макс. просадка по средствам (с открытыми сделками): $2 194 — 14,1% от пика, 44% от базы $5 000. Монте-Карло (перемешивание сделок): в 95% случаев просадка оставалась ниже 14,7%.',s2h:'Результаты бэктеста',s2p:'Тест в тестере стратегий MetaTrader 5 на исторических данных брокера Exness.',warn:'<b>Важно:</b> эти цифры — бэктест, проверка робота на исторических данных, а не результат реального счёта. На реальном рынке из-за спреда, проскальзывания и исполнения результат может отличаться. Результаты реального счёта будут опубликованы на этой странице позже.',risk:'Торговля связана с высоким риском: вы можете потерять вложенные средства. Прошлые результаты не гарантируют будущих.',lg:"Инструкция",lt:"Условия",lp:"Конфиденциальность",mg:'Инструкция по установке',ma:'Мой кабинет',mc:'Корзина',mh:'L1rik Falcon · Результат по месяцам · база $5 000 · январь 2025 – ноябрь 2026',mnote:'Тестер стратегий MetaTrader 5 на истории Exness с реальными тиками (тест Falcon T18, каждый актив отдельно), фиксированный лот от базы $5 000 (прибыль не реинвестируется). Ноябрь 2026 — по 27-е число. Проверено методом Монте-Карло.',rh:'Результаты бэктеста по месяцам'}};const U={};document.querySelectorAll('[data-k]').forEach(e=>U[e.dataset.k]=e.innerHTML);T.en=U;
+{const T={ru:{nv1:'Подход',nv2:'Бэктест',nv3:'Роботы',nv4:'Контакты',nv5:'Выбрать робота',mtag:'Бэктест, симуляция',tall:'Все',smh:'L1rik Strix, Результат по месяцам, база $5 000, январь 2025 – ноябрь 2026',smnote:'Тестер стратегий MetaTrader 5 на истории Exness (76% реальных тиков), риск 5% на сделку от фиксированной базы $5 000 (прибыль не реинвестируется), комиссия и своп учтены. Ноябрь 2026: по 23-е число. Макс. просадка по средствам (с открытыми сделками): $2 194: 14,1% от пика, 44% от базы $5 000. Монте-Карло (перемешивание сделок): в 95% случаев просадка оставалась ниже 14,7%.',s2h:'Результаты бэктеста',s2p:'Тест в тестере стратегий MetaTrader 5 на исторических данных брокера Exness.',warn:'<b>Важно:</b> эти цифры взяты из бэктеста, проверка робота на исторических данных, а не результат реального счёта. На реальном рынке из-за спреда, проскальзывания и исполнения результат может отличаться. Результаты реального счёта будут опубликованы на этой странице позже.',risk:'Торговля связана с высоким риском: вы можете потерять вложенные средства. Прошлые результаты не гарантируют будущих.',lg:"Инструкция",lt:"Условия",lp:"Конфиденциальность",mg:'Инструкция по установке',ma:'Мой кабинет',mc:'Корзина',mh:'L1rik Falcon, Результат по месяцам, база $5 000, январь 2025 – ноябрь 2026',mnote:'Тестер стратегий MetaTrader 5 на истории Exness с реальными тиками (тест Falcon T18, каждый актив отдельно), фиксированный лот от базы $5 000 (прибыль не реинвестируется). Ноябрь 2026: по 27-е число. Проверено методом Монте-Карло.',rh:'Результаты бэктеста по месяцам'}};const U={};document.querySelectorAll('[data-k]').forEach(e=>U[e.dataset.k]=e.innerHTML);T.en=U;
 const set=l=>{const d=T[l];document.querySelectorAll('[data-k]').forEach(e=>{e.innerHTML=d[e.dataset.k]||U[e.dataset.k]});document.documentElement.lang=l;document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l==l));try{localStorage.setItem('l1lang',l)}catch(e){};window.l1mo&&l1mo()};
 document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>set(b.dataset.l));
 let s='en';try{s=localStorage.getItem('l1lang')||(navigator.language||'').slice(0,2)}catch(e){} if(T[s]&&s!='en')set(s);

@@ -1,5 +1,5 @@
 /* Cart page (2026-11-25). Cart lives in localStorage "l1cart" until sign-in exists; then it moves to the server per user. */
-:root{--bg:#070b1a;--card:#0e1530;--line:#232c52;--ink:#eef2ff;--mut:#8e9ac0;--acc:#7c5cff;--acc2:#a78bfa;--grn:#26d086;--red:#ff7a7a}
+:root{--bg:#070b1a;--card:#0e1530;--line:#232c52;--ink:#eef2ff;--mut:#8e9ac0;--acc:#6d4aff;--acc2:#a78bfa;--grn:#26d086;--red:#ff7a7a}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#2a1f6b55,transparent),var(--bg);color:var(--ink);font-family:Geist,system-ui,sans-serif;font-size:16px;min-height:100vh}
 a{color:var(--acc2)}a:hover{color:#c4b5fd}
@@ -21,5 +21,6 @@ input[type=email],input[type=text]{width:100%;height:46px;border-radius:12px;bor
 .err{color:var(--red);min-height:22px;font-size:14px}
 .note{color:var(--mut);font-size:13px}
 .acct{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}.acct svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
-.code{letter-spacing:8px;font-size:26px;text-align:center}
+input:not([type]),.code{width:100%;box-sizing:border-box;height:46px;border-radius:12px;border:1px solid var(--line);background:#070b1a;color:var(--ink);padding:0 14px;font:inherit}
+.code{letter-spacing:6px;font-size:24px;text-align:center;height:54px}
 .ok{color:var(--grn)}.hide{display:none}

@@ -15,6 +15,13 @@
   var want = stored();
   if (want !== "light" && want !== "dark") want = "light";   // DU (user 2026-12-11): default light everywhere, dark only by the button
   document.documentElement.setAttribute("data-theme", want);
+  // NEXT EH.4 / EH.5 / EH.7 (2026-12-14): keyboard focus ring, pressed / disabled look, no side scroll, balanced headings - every page
+  (function () { var st = document.createElement("style"); st.setAttribute("data-l1base", "1");
+    st.textContent = "html,body{overflow-x:clip}:focus-visible{outline:2px solid #8b6dff;outline-offset:2px}" +
+      "button:active:not(:disabled),a.cta:active,.btn:active:not(:disabled){transform:translateY(1px)}" +
+      "button:disabled,.btn:disabled,[aria-disabled=true]{opacity:.5;cursor:not-allowed;filter:saturate(.4)}" +
+      "h1,h2,h3{text-wrap:balance;overflow-wrap:break-word}p,li{overflow-wrap:break-word}";
+    (document.head || document.documentElement).appendChild(st); })();
   // NEXT EA.6 (user 2026-12-11): data-native="vars" = the page has its own hand-made dark set ([data-theme=dark] CSS variables),
   // so no automatic colour mapping at all (admin.html).
   var MODE = NATIVE === "vars" || want === NATIVE ? null : (want === "light" ? "toLight" : "toDark");
@@ -23,9 +30,10 @@
     toLight: { "070b1a": "f5f6fa", "06070d": "f5f6fa", "0e1530": "ffffff", "0a0c15": "ffffff", "232c52": "e1e3ee",
       "1c2131": "e1e3ee", "eef2ff": "141629", "f3f4f8": "141629", "8e9ac0": "5a5d78", "b3b8c8": "4a4d68",
       "7d8399": "6b6e8f", "7c5cff": "6d4aff", "7c5dff": "6d4aff", "a78bfa": "5b4bdb", "a48bff": "5b4bdb",
-      "c4b5fd": "4c3bc4", "26d086": "0e8a4f", "00d084": "0e8a4f", "ff7a7a": "c23b22" },
+      "c4b5fd": "4c3bc4", "26d086": "0b7a45", "00d084": "0b7a45", "ff7a7a": "c23b22",
+      "f5c66b": "8a5a00", "f5b942": "8a5a00", "f7931a": "a35400", "f59e0b": "9a5b00" },   // NEXT EH.1: day accents >= 4.5:1
     toDark: { "f5f6fa": "070b1a", "ffffff": "0e1530", "e1e3ee": "232c52", "141629": "eef2ff", "5a5d78": "8e9ac0",
-      "0e8a4f": "26d086", "c23b22": "ff7a7a", "9a5b00": "f0b14a", "6d4aff": "8b6dff", "14152b": "0a0f24",
+      "0e8a4f": "26d086", "0b7a45": "26d086", "8a5a00": "f5c66b", "a35400": "f7931a", "9a5b00": "f59e0b", "c23b22": "ff7a7a", "9a5b00": "f0b14a", "6d4aff": "8b6dff", "14152b": "0a0f24",
       "eef0f6": "18203f", "d5d8e6": "2c365f" }
   };
 

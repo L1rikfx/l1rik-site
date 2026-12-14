@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
-  --bg:#f4f6fb; --card:#ffffff; --text:#0f172a; --muted:#64748b; --line:#e7ebf3;
+  --bg:#f4f6fb; --card:#ffffff; --text:#0f172a; --muted:#5b6880; --line:#e7ebf3;
   --accent:#3366ff; --accent-soft:#eaf0ff;
   --green:#16a34a; --green-soft:#e8f7ee; --red:#e11d48; --red-soft:#fdebef;
   --amber:#d97706; --amber-soft:#fff4e0;
@@ -158,7 +158,7 @@ button{cursor:pointer;border:0;background:none}
     <div class="box wide"><div><div class="lbl">Muddati o‘tgan qarzlar</div><div class="val" id="sLate">0 ta</div></div><span class="pill ok" id="sLatePill">Hammasi joyida</span></div>
   </div>
 
-  <div class="search"><span>🔍</span><input id="q" placeholder="Ism yoki izoh bo‘yicha qidirish"></div>
+  <div class="search"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><input id="q" placeholder="Ism yoki izoh bo‘yicha qidirish"></div>
   <div class="chips" id="chips"></div>
   <div class="list" id="list"></div>
 </div>
@@ -236,6 +236,7 @@ const tg = window.Telegram && Telegram.WebApp;
 const OWNER_IDS = [942240979];
 const ME = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
 const LOCKED = OWNER_IDS.length > 0 && !OWNER_IDS.includes(ME);
+try { if (!(tg && tg.initData) && localStorage.getItem('l1theme') === 'dark') document.body.classList.add('dark'); } catch (e) {}   // NEXT EH.2: outside Telegram follow the site choice
 if (tg) { tg.ready(); tg.expand(); if (tg.colorScheme === 'dark') document.body.classList.add('dark');
   tg.onEvent && tg.onEvent('themeChanged', () => document.body.classList.toggle('dark', tg.colorScheme === 'dark')); }
 const haptic = t => { try { tg && tg.HapticFeedback && (t === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred('light')); } catch (e) {} };
