@@ -27,6 +27,7 @@
   }
   const life = c => c.items.some(x => x.p === 'life');
   function total(c) { let t = c.items.reduce((a, x) => a + C.plans[x.r][x.p], 0); if (c.vps && !life(c)) t += C.vps; return t; }
+  const usd = x => '$' + Math.round(x).toLocaleString('en-US');   // one price format everywhere: $1,149
   const count = c => c.items.length + (c.vps && !life(c) ? 1 : 0);
   function badge() { const e = document.getElementById('cartn'); if (!e) return; const n = count(get()); e.textContent = n; e.hidden = !n; }
   function load(cb) {
@@ -34,6 +35,6 @@
       if (j && j.v === 2 && j.plans) { C.plans = j.plans; C.vps = j.vps || C.vps; C.live = true; } cb && cb(C);
     }).catch(() => cb && cb(C));
   }
-  window.L1C = { C, NM, PN, get, put, add, life, total, count, badge, load };
+  window.L1C = { C, NM, PN, get, put, add, life, total, usd, count, badge, load };
   badge();
 })();
