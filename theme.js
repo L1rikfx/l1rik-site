@@ -17,7 +17,7 @@
   document.documentElement.setAttribute("data-theme", want);
   // NEXT EH.4 / EH.5 / EH.7 (2026-12-14): keyboard focus ring, pressed / disabled look, no side scroll, balanced headings - every page
   (function () { var st = document.createElement("style"); st.setAttribute("data-l1base", "1");
-    st.textContent = "html,body{overflow-x:clip}:focus-visible{outline:2px solid #8b6dff;outline-offset:2px}" +
+    st.textContent = "header>.l1theme{margin-left:auto;margin-right:8px}html,body{overflow-x:clip}:focus-visible{outline:2px solid #8b6dff;outline-offset:2px}" +
       "button:active:not(:disabled),a.cta:active,.btn:active:not(:disabled){transform:translateY(1px)}" +
       "button:disabled,.btn:disabled,[aria-disabled=true]{opacity:.5;cursor:not-allowed;filter:saturate(.4)}" +
       "h1,h2,h3{text-wrap:balance;overflow-wrap:break-word}p,li{overflow-wrap:break-word}";
