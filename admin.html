@@ -19,6 +19,7 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:Geist,system-ui,
 a{color:var(--pur2)}
 .app{display:flex;flex-wrap:wrap;min-height:100vh}
 nav.side{flex:1 1 230px;max-width:250px;background:var(--navy);color:var(--side-txt);padding:22px 12px;display:flex;flex-direction:column;gap:3px}
+@media (min-width:901px){nav.side{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto}}   /* NEXT EN.1: menu stays put, Chiqish always at the bottom of the screen */
 .brand{display:flex;align-items:center;gap:10px;padding:0 10px 20px}.brand i{width:34px;height:34px;border-radius:9px;background:var(--pur);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;color:var(--on)}
 .brand b{display:block;font-size:16px}.brand small{color:var(--side-mut)}
 nav.side button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:9px;font-size:14px;color:var(--side-txt)}
