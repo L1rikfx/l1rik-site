@@ -106,6 +106,7 @@ svg text{font-family:Geist,system-ui,sans-serif}
  <div class="ng">Odamlar</div>
  <button data-t="m">Odamlar</button>
  <button data-t="w">Sayt foydalanuvchilari</button>
+ <button data-t="f">Robot fayllari</button>
  <button data-t="u">Ulanish so'rovlari <span class="badge" id="bu" hidden></span></button>
  <div class="ng">Serverlar</div>
  <button data-t="s">VPS serverlar</button>
@@ -657,6 +658,27 @@ function vB(){const live=D.accounts.reduce((s,a)=>s+a.charts.filter(c=>D.now-c.t
  return head("Boshqaruv","Barcha robotlar")+`<section class="card" style="border-color:var(--rbd)"><div class="row"><div><h2 style="margin:0">Favqulodda boshqaruv</h2><div class="mut">Hozir ${live} ta grafik ishlayapti. To'xtatish = yangi savdo ochilmaydi. Ikki marta tasdiq so'raladi.</div></div><div class="wrap"><button class="btn no" data-x="stopall">Hammasini to'xtatish</button><button class="btn ok" data-x="resall">Hammasini davom ettirish</button></div></div></section>
  <div class="grid two"><section class="card"><div class="row"><h2>Kritik xatolar</h2><span class="pill ${D.crit.length?"pr":"pg"}">${D.crit.length}</span></div>${D.crit.map(c=>`<div style="padding:6px 0;border-bottom:1px solid var(--bd2)"><b class="r">${esc(c.name||c.login)} · ${esc(c.sym)} · ${esc(c.t)}</b><div class="mut">${esc(c.s)}</div></div>`).join("")||'<div class="mut">Xato yo\'q</div>'}</section>
  <section class="card tw"><h2>Oxirgi buyruqlar (24 soat)</h2><table>${D.cmds.map(c=>`<tr><td>${esc(c.cmd)}</td><td class="mut">${esc(c.rid)}</td><td class="${(ic[c.status]||["","mut"])[1]}" style="font-weight:600">${(ic[c.status]||[c.status])[0]}</td></tr>`).join("")||'<tr><td class="mut">Yo\'q</td></tr>'}</table></section></div>`}
+/* NEXT ER.3 (2026-12-16): robot files for clients (worker /api/adm/files, owner only). File goes up in parts; name = robot + version */
+let FL=null,FNT="",FBS="",FT=0;const FR=[["control","L1rik Control"],["falcon","L1rik Falcon"],["strix","L1rik Strix"]];
+async function loadF(){try{FL=(await api("/api/adm/files",{op:"list"})).files;FT=Date.now();if(TAB==="f")draw()}catch(e){toast("⛔ "+e.message)}}
+function vF(){if(!FL||Date.now()-FT>6e4){FT=Date.now();loadF();if(!FL)return head("Robot fayllari","Yuklanmoqda…")}
+ const dt=t=>new Date(t+5*36e5).toISOString().slice(0,16).replace("T"," "),kb=n=>Math.round(n/1024).toLocaleString("en-US")+" KB";
+ let h=head("Robot fayllari","Mijozlar kabinetdan shu fayllarni yuklab oladi");
+ h+=`<section class="card"><h2>Yangi versiya joylash</h2><ol style="margin:0 0 12px;padding-left:20px;line-height:1.6"><li>MetaEditor'da robotni <b>himoyalangan kompilyatsiya</b> qiling (MQL5 Cloud Protector).</li><li>Fayl nomini o'zgartirmang, masalan <b>L1rik_Falcon_v1.45.ex5</b>. TEST va .mq5 fayllar qabul qilinmaydi.</li><li>Faylni tanlang. Yuklab bo'lingach, mijozlar darrov shu versiyani oladi.</li></ol>
+ <div class="wrap" style="gap:10px;align-items:center"><input id="fnt" maxlength="300" placeholder="Nima yangilandi (inglizcha, ixtiyoriy)" value="${esc(FNT)}" style="max-width:360px;flex:1 1 240px"><label class="btn pbtn" style="display:inline-flex;align-items:center;cursor:pointer${FBS?";opacity:.5;pointer-events:none":""}">Faylni tanlash<input type="file" id="ffl" accept=".ex5" style="position:absolute;opacity:0;width:1px;height:1px"></label></div><div class="mut" id="fst" role="status" style="margin-top:8px;min-height:20px">${esc(FBS)}</div></section><div class="grid three">`;
+ for(const [r,n] of FR){const A=FL.filter(f=>f.r===r);h+=`<section class="card"><div class="row"><h2 style="margin:0">${n}</h2><span class="pill ${A.length?"pg":"pr"}">${A.length?"v"+esc(A[0].ver):"fayl yo'q"}</span></div>${A.map((f,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--bd2)"><div class="row"><div><b>${esc(f.name)}</b><div class="mut">${dt(f.t)} · ${kb(f.size)}${i?"":' · <b class="g">mijozlar oladi</b>'}</div>${f.note?`<div class="mut">${esc(f.note)}</div>`:""}</div><button class="btn sm no" data-fd="${esc(f.id)}" data-fn="${esc(f.name)}">O'chirish</button></div></div>`).join("")||`<p class="mut">Hali joylanmagan. Sotib olgan mijoz bu faylni ololmaydi.</p>`}</section>`}
+ return h+'</div>'}
+async function upF(f){const say=t=>{FBS=t;const e=$("#fst");if(e)e.textContent=t};
+ if(!/^L1rik_(Control|Falcon|Strix)_v\d{1,2}\.\d{1,3}\.ex5$/.test(f.name)){say("⛔ Fayl nomi L1rik_Falcon_v1.45.ex5 ko'rinishida bo'lishi kerak: "+f.name);FBS="";return}
+ if(f.size>10485760){say("⛔ Fayl 10 MB dan katta");FBS="";return}
+ if(!confirm(f.name+"\n\nBu himoyalangan kompilyatsiya qilingan faylmi? Joylangach mijozlar darrov shu faylni yuklab oladi."))return;
+ try{say("Yuklanmoqda…");draw();const buf=await f.arrayBuffer(),u=new Uint8Array(buf);let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));s=btoa(s);
+  const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""),sha=hex(await crypto.subtle.digest("SHA-256",buf)),up=hex(crypto.getRandomValues(new Uint8Array(12))),P=900000,n=Math.ceil(s.length/P);
+  for(let i=0;i<n;i++){say("Yuklanmoqda… "+Math.round(i/n*100)+"%");await api("/api/adm/files",{op:"part",up,i,data:s.slice(i*P,(i+1)*P)})}
+  const j=await api("/api/adm/files",{op:"commit",up,n,size:u.length,sha,name:f.name,note:FNT});FL=j.files;FNT="";FBS="";toast("✅ "+f.name+" joylandi");if(TAB==="f")draw()}catch(e){FBS="";if(TAB==="f")draw();say("⛔ "+e.message);FBS=""}}
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="fnt")FNT=e.target.value});
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="ffl"&&e.target.files[0]){const f=e.target.files[0];e.target.value="";upF(f)}});
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-fd]");if(!b||!confirm(b.dataset.fn+" o'chirilsinmi? Mijozlar oldingi versiyani oladi (bo'lsa). Buni qaytarib bo'lmaydi."))return;try{FL=(await api("/api/adm/files",{op:"del",id:b.dataset.fd})).files;draw();toast("O'chirildi")}catch(x){toast("⛔ "+x.message)}});
 /* v67 (NEXT CM): site users page - sign-ups, licences, orders (worker /api/adm/users, owner only) */
 let WU=null,WQ="",WF="all",WT=0;
 async function loadW(){try{WU=await api("/api/adm/users",{});WT=Date.now();if(TAB==="w")draw()}catch(e){toast("⛔ "+e.message)}}
@@ -671,7 +693,7 @@ function vW(){if(!WU||Date.now()-WT>6e4){loadW();if(!WU)return head("Sayt foydal
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="wq"){WQ=e.target.value;const p=e.target.selectionStart;draw();const n=$("#wq");if(n){n.focus();n.setSelectionRange(p,p)}}});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-wf]");if(b){WF=b.dataset.wf;draw()}});
 function draw(){if(!D)return;document.body.classList.toggle("hide",HIDE);$("#m").classList.toggle("accpg",TAB==="a");if(!PL&&(TAB==="p"))return;
- $("#m").innerHTML={a:vAcc,d:vD,h:vH,p:vP,r:vR,g:vG,m:vM,v:vV,s:vS,u:vU,o:vO,b:vB,w:vW}[TAB]();
+ $("#m").innerHTML={a:vAcc,d:vD,h:vH,p:vP,r:vR,g:vG,m:vM,v:vV,s:vS,u:vU,o:vO,b:vB,w:vW,f:vF}[TAB]();
  document.querySelectorAll("nav.side [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===(TAB==="a"?"h":TAB==="v"?"r":TAB)));
  const P=D.devices.filter(d=>d.mode==="pending").length,O=unseen().length;$("#bu").hidden=!P;$("#bu").textContent=P;$("#bo").hidden=!O;$("#bo").textContent=O;seenSync();if(TAB==="o"&&O){$("#bo").hidden=true}}
 function csv(){const A=D.accounts.filter(inSc),r=[["Login","Name","Group","Email","Balance","Equity","Today","Total result","Open","Pending","Status","Licence until"]];for(const a of A)r.push([a.login,a.name||"",CAT[a.cat][0],a.email||"",a.bal,(+a.bal||0)+(+a.fl||0),pl(a),totPL(a),a.n||0,a.pd||0,status(a)[0],a.dev&&a.dev.exp?day(a.dev.exp):""]);
