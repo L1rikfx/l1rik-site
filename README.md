@@ -32,3 +32,5 @@ site.css (styles), logo.svg, favicon / icons, manifest.webmanifest (installable 
 - Plans for the site: L1rikfx/back-test robots/L1rik_NEXT.md, INDEX row "Site"; done work: back-test docs/CHANGELOG.md "Site".
 - Before delivery the changed page is opened in a browser and checked on screen (rule 2026-12-09).
 - No secrets in this repo (it is public).
+
+Publishing: every push to main waits for the approval of the owner (environment github-pages).
