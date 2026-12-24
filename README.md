@@ -17,20 +17,20 @@
 | account.html | /account.html | Client cabinet |
 | admin.html | /admin.html | Owner admin panel (accounts, robots, strategies, people, settings) |
 | terms.html, privacy.html | | Legal pages |
+| VERSION | /VERSION | Number of the released version |
 | qarz/ | /qarz/ | Separate personal app (Qarzlarim), not part of L1rik |
 
 ## Shared files
 site.css (styles), logo.svg, favicon / icons, manifest.webmanifest (installable web app), CNAME (l1rik.com).
 
 ## How it is deployed
-- Push to `main` = live in 1-2 minutes (GitHub Pages). No build step.
+- Source: L1rikfx/back-test, folder `site/`. This repo (l1rik-site) only receives the finished files: **never upload or edit files here by hand**, the next release stops when it finds such a change.
+- Release: L1rikfx/l1rik-deploy -> Actions -> "site deploy" (first `check`, then `live`), then the owner approves the GitHub Pages run here (environment github-pages).
+- `VERSION` holds the released version; every release is tagged with it in back-test. Way back: "site deploy" with ref and version = the old tag.
 - All data comes from the L1rik server https://app.l1rik.com (Cloudflare worker, source in L1rikfx/back-test miniapp/worker.src.js).
-- A site change that needs new server fields goes to a branch first and is merged to `main` only after the matching worker is deployed
-  (example 2026-12-08: branch r2 merged after worker v68).
+- A site change that needs new server fields is released only after the matching worker is deployed.
 
 ## Rules
 - Plans for the site: L1rikfx/back-test robots/L1rik_NEXT.md, INDEX row "Site"; done work: back-test docs/CHANGELOG.md "Site".
 - Before delivery the changed page is opened in a browser and checked on screen (rule 2026-12-09).
-- No secrets in this repo (it is public).
-
-Publishing: every push to main waits for the approval of the owner (environment github-pages).
+- Everything in `site/` becomes public: no secrets, no private notes.
