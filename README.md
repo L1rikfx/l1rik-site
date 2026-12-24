@@ -25,7 +25,7 @@ site.css (styles), logo.svg, favicon / icons, manifest.webmanifest (installable 
 
 ## How it is deployed
 - Source: L1rikfx/back-test, folder `site/`. This repo (l1rik-site) only receives the finished files: **never upload or edit files here by hand**, the next release stops when it finds such a change.
-- Release: L1rikfx/l1rik-deploy -> Actions -> "site deploy" (first `check`, then `live`), then the owner approves the GitHub Pages run here (environment github-pages).
+- Release: L1rikfx/l1rik-deploy -> Actions -> "site deploy" (first `check`, then `live`); GitHub Pages then publishes by itself.
 - `VERSION` holds the released version; every release is tagged with it in back-test. Way back: "site deploy" with ref and version = the old tag.
 - All data comes from the L1rik server https://app.l1rik.com (Cloudflare worker, source in L1rikfx/back-test miniapp/worker.src.js).
 - A site change that needs new server fields is released only after the matching worker is deployed.

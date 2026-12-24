@@ -77,7 +77,7 @@ body.hide .money{filter:blur(7px)}
 /* group 9: zero-centred result bar, robot group rows */
 .zb{position:relative;height:10px;background:var(--bd2);border-radius:5px}.zb i{position:absolute;top:0;bottom:0;border-radius:5px}.zb::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--bd3)}tr.rgh td{background:var(--bg)}tr.leg td{font-size:13px;color:var(--mut)}
 /* group 6: the stop button is the largest; scope window fits a phone */
-.esb{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:12px}.esf{margin-top:12px}.esf select{width:132px}.esf .seg{min-width:296px}.esn{margin-top:10px}@media(max-width:600px){.esn{min-height:3em}}@media(max-width:359px){.esf .seg{min-width:0;max-width:100%}.esf .seg button{flex:1 1 auto;padding-inline:4px;font-size:12px}.esn{min-height:4.5em}}.esb .btn{min-height:52px;font-size:16px}.esstop{font-weight:700}@media(max-width:520px){.esb{grid-template-columns:1fr}}.esr{margin-top:12px;border-top:1px solid var(--bd2);padding-top:10px}.esw details{margin:6px 0}.esw summary{cursor:pointer;font-weight:600}
+.esb{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:12px}.esf{margin-top:12px}.esf select{width:132px}.esf .seg{min-width:296px}.esn{margin-top:10px}@media(max-width:600px){.esn{min-height:3em}}@media(max-width:359px){.esf .seg{min-width:0;max-width:100%}.esf .seg button{flex:1 1 auto;padding-inline:4px;font-size:12px}.esn{min-height:4.5em}}.esb .btn{min-height:52px;font-size:16px}.esstop{font-weight:700}@media(max-width:520px){.esb{grid-template-columns:1fr}}.esr{margin-top:12px;border-top:1px solid var(--bd2);padding-top:10px}.ess{margin:8px 0;font-size:15px}.esr details{margin-top:6px}.esr summary{cursor:pointer;color:var(--mut);padding:6px 0}#lerr{background:var(--rbg);color:var(--r);border-radius:10px;padding:10px 14px;font-weight:600}.esw details{margin:6px 0}.esw summary{cursor:pointer;font-weight:600}
 /* group 8: robot window grids never wider than the phone */
 .rbw .grid.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.rbw .grid.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.rbw>.row:first-child h2{flex:1 1 220px}
 /* group 4 (D-014): pair cards when nothing is open */
@@ -189,10 +189,16 @@ const fm=v=>v==null||isNaN(v)?"--":Number(v).toLocaleString("en-US",{minimumFrac
 const day=ms=>ms?new Date(ms).toISOString().slice(0,10).split("-").reverse().join("."):"",left=ms=>Math.ceil((ms-D.now)/864e5);
 const ago=t=>{const m=Math.round((D.now-t)/6e4);return m<1?"hozir":m<60?m+" daq":m<1440?Math.round(m/60)+" soat":Math.floor(m/1440)+" kun"+(m%1440>=60?" "+Math.floor(m%1440/60)+" soat":"")};
 const CAT={own:["O'zim","pb"],friend:["Do'st","pa"],client:["Mijoz","pg"]};
-async function api(p,b){const r=await fetch(API+p,{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify(b||{})});const j=await r.json().catch(()=>({}));if(r.status===401){location.href="/login.html?next=/admin.html";throw new Error("…")}if(!r.ok)throw Object.assign(new Error(j.error||("xato "+r.status)),{status:r.status});return j}
+/* ms: give up after this time; the error then counts as "no answer" (504), like a cut connection */
+async function api(p,b,ms){const c=ms?new AbortController():null,k=c&&setTimeout(()=>c.abort(),ms);try{return await api0(p,b,c)}catch(e){if(c&&c.signal.aborted)throw Object.assign(new Error("javob kelmadi"),{status:504});throw e}finally{clearTimeout(k)}}
+async function api0(p,b,c){const r=await fetch(API+p,{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify(b||{}),...(c?{signal:c.signal}:{})});let j={};try{j=await r.json()}catch(e){if(r.ok)throw Object.assign(new Error("javob to'liq kelmadi"),{status:504})}   /* half an answer = no answer, never an empty page (GS.1) */
+ if(r.status===401){location.href="/login.html?next=/admin.html";throw new Error("…")}if(!r.ok)throw Object.assign(new Error(j.error||("xato "+r.status)),{status:r.status});return j}
 function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.k);toast.k=setTimeout(()=>e.style.display="none",4000)}
 async function act(b,ask,ask2){if(ask&&!confirm(ask))return;if(ask2&&!confirm(ask2))return;try{const r=await api("/api/adm/act",b);toast(r.msg||"Bajarildi");load()}catch(e){toast("⛔ "+e.message)}}
-async function load(){try{const[s,p]=await Promise.all([api("/api/adm/state",TAB==="s"?{vev:1}:{}),PL&&Date.now()-load.pt<6e4?Promise.resolve(PL):api("/api/adm/pl")]);D=s;load.got=Date.now();splitA();if(p!==PL){PL=p;load.pt=Date.now()}if(MOD||NAW||PBUSY||document.activeElement&&/INPUT|SELECT/.test(document.activeElement.tagName))return;draw()}catch(e){if(e.message!=="…")$("#m").innerHTML='<div class="card r">'+esc(e.message)+"</div>"}}
+/* fresh: past the 20 s copy of the server (worker v86a), after a command and before a retry */
+async function load(fresh){try{const[s,p]=await Promise.all([api("/api/adm/state",{...(TAB==="s"?{vev:1}:{}),...(fresh===true?{fresh:true}:{})},2e4),PL&&Date.now()-load.pt<6e4?Promise.resolve(PL):api("/api/adm/pl",{},2e4)]);if(!Array.isArray(s.accounts))throw new Error("javob noto'g'ri");D=s;load.er="";lerr();load.got=Date.now();splitA();if(p!==PL){PL=p;load.pt=Date.now()}if(MOD||NAW||PBUSY||document.activeElement&&/INPUT|SELECT/.test(document.activeElement.tagName))return;draw()}catch(e){if(e.message==="…")return;if(!D){$("#m").innerHTML='<div class="card r">'+esc(e.message)+"</div>";return}load.er=e.message;lerr()}}
+/* the last page stays with its buttons, the error stands on top until the next good answer (GP.8) */
+function lerr(){let e=$("#lerr");if(!load.er){if(e)e.remove();return}if(!e){e=document.createElement("div");e.id="lerr";e.setAttribute("role","alert")}e.textContent=`Server javob bermadi (${load.er}). Ma'lumot ${new Date(D.now).toTimeString().slice(0,5)} holatida turibdi, tugmalar ishlaydi.`;$("#m").prepend(e)}
 /* worker v65 archive (NEXT CD.1): archived accounts leave every list and total; the open archived account page is kept */
 function splitA(){const all=D.all||D.accounts||[];D.all=all;D.arch=all.filter(a=>a.arch);D.accounts=all.filter(a=>!a.arch||(TAB==="a"&&String(a.login)===ACC)).sort(accOrd);D.arch.sort(accOrd)}   /* owner 2026-12-21: every list in this order unless it ranks by result */
 const lastT=a=>Math.max(a.t||0,...(a.charts||[]).map(c=>c.t),a.seen||0),quiet3=a=>{const t=lastT(a);return!t||D.now-t>=3*864e5};
@@ -441,7 +447,7 @@ function accP(R){const vpu=vpuOf(ACCD.robots),a=accOf(),bal=+a.bal||0,S={},K=(AC
 function accJ(R){const a=accOf();
  const L=[];for(const r of R)for(const e of(r.state.log||[]))L.push({sym:PAIR(r.state.sym||""),...e});const sev=e=>e.k===2&&e.v!=="info"?"crit":/⚠️|ogohlantir|xato|rad etdi|Invalid|bloklandi|kutadi/i.test(e.s)?"warn":"info";
  const cnt={all:L.length,crit:0,warn:0,info:0};L.forEach(e=>cnt[sev(e)]++);const F=[];for(const e of L.filter(e=>JF==="all"||sev(e)===JF).sort((x,y)=>String(y.t).localeCompare(String(x.t)))){const q=F[F.length-1];if(q&&q.s===e.s&&q.sym===e.sym)q.c++;else F.push({...e,c:1})}const SH=JALL?F:F.slice(0,12);
- const ST={done:["bajarildi","g"],failed:["xato","r"],expired:["eskirdi","a"],unknown:["noma'lum","a"],sent:["yuborildi","a"],new:["kutmoqda","a"]},cm=ACCD.cmds||[],au=ACCD.aud||[];
+ const ST={done:["bajarildi","g"],failed:["xato","r"],expired:["eskirdi","a"],unknown:["noma'lum","a"],sent:["yuborildi","a"],new:["kutmoqda","a"],asked:["so'raldi","mut"]},cm=ACCD.cmds||[],au=ACCD.aud||[];
  return`<div class="row fw">${pairSeg(ACCD.robots)||"<span></span>"}<span class="mut">Vaqtlar MT5 server vaqti bilan</span></div>
  <section class="card np"><div class="row fw ph"><h2>Robot xabarlari</h2>${seg2("Xabar turi",JF,"jf",[["all","Hammasi "+cnt.all],["crit","Kritik "+cnt.crit],["warn","Ogohlantirish "+cnt.warn],["info","Oddiy "+cnt.info]])}</div>
  ${SH.length?`<div class="jl">${SH.map(e=>{const v=sev(e);return`<div class="jr"><span class="jt0">${esc(e.t)}</span><span class="jt1">${esc(e.sym)}</span><span class="pill ${v==="crit"?"pr":v==="warn"?"pa":"pb"}">${v==="crit"?"kritik":v==="warn"?"ogohlantirish":"oddiy"}</span><span class="jtx">${esc(e.s)}${e.c>1?` <b class="mut">×${e.c}</b>`:""}</span></div>`}).join("")}</div>${F.length>12?`<div class="ph"><button class="btn" data-jall="1">${JALL?"Kamroq ko'rsatish":`Hammasini ko'rsatish (${F.length})`}</button></div>`:""}`:'<p class="mut" style="margin:0;padding:0 18px 16px">Yozuv yo\'q.</p>'}</section>
@@ -533,10 +539,11 @@ function cmdScope(A,cmd){const lv=r=>ACCD.now-r.updated<6e5,nm=r=>PAIR(r.state.s
 /* EY.5: a running Falcon places deleted orders again at once -> its "Orderlarni o'chirish" sends a pause; Strix keeps them away by itself */
 const fxOrd=(L,cmd)=>cmd==="cancelorders"&&L.length>0&&!L.some(isSx);
 async function rcmd(rid,cmd){const a=accOf(),r=(ACCD&&ACCD.robots||[]).find(x=>x.rid===rid);if(!r||CBUSY)return;if(fxOrd([r],cmd))cmd="pause";
- if(await ask({t:`${PAIR(r.state.sym||rid)}: ${CT[cmd]||cmd}?`,l:[`Hisob: ${a.name||ACC}`,...cmdL([r],cmd)],w:sxW([r],cmd,true),agree:isCl(a),red:/^close|cancel/.test(cmd)}))crRun(`${PAIR(r.state.sym||rid)}: ${CT[cmd]||cmd}`,[{rid:r.rid,cmd,label:PAIR(r.state.sym||rid)}])}
+ if(await ask({t:`${PAIR(r.state.sym||rid)}: ${CT[cmd]||cmd}?`,l:[`Hisob: ${a.name||ACC}`,...cmdL([r],cmd)],w:sxW([r],cmd,true),agree:isCl(a),red:/^close|cancel/.test(cmd)})){if(cmd==="resume")esForget([rid]);crRun(`${PAIR(r.state.sym||rid)}: ${CT[cmd]||cmd}`,[{rid:r.rid,cmd,label:PAIR(r.state.sym||rid)}])}}
 async function allCmd(cmd){const a=accOf(),A=ACCD&&ACCD.robots||[];if(!A.length||CBUSY)return;if(fxOrd(A,cmd))cmd="pause";const P=cmd==="pause"||cmd==="resume",sc=cmdScope(A,cmd);
  if(!P&&!sc.go.length)return toast("O'zgaradigan juftlik yo'q: "+sc.lines.slice(1).join(" "));
  if(!await ask({t:`Hamma juftlik: ${CT[cmd]}?`,l:[`Hisob: ${a.name||ACC}`,...sc.lines,...cmdL(P?A:sc.go,cmd)],w:sxW(P?A:sc.go,cmd,false),agree:isCl(a),red:/^close|cancel/.test(cmd)}))return;
+ if(cmd==="resume")esForget(A.map(r=>r.rid));
  if(P)crRun(`Hisob: ${CT[cmd]}`,[{act:true,cmd,label:"Hisobdagi hamma juftlik ("+(sc.go.length)+" ta o'zgaradi)"}]);else sendC(sc.go,cmd)}   /* pause / resume stay one account call, as today */
 async function setSend(rid,L){const a=accOf();if(!L.length)return toast("O'zgarish yo'q");if(CBUSY)return;if(!await ask({t:"Yangi sozlama saqlansinmi?",l:L.map(x=>x[1]),agree:isCl(a),ok:"Saqlash"}))return;
  const r=(ACCD.robots||[]).find(x=>x.rid===rid);crRun("Sozlamalar"+(r?": "+PAIR(r.state.sym||rid):""),L.map(([cmd,label])=>({rid,cmd,label})),"pnl")}   /* each field is its own command, so each shows its own result */
@@ -833,12 +840,12 @@ function vO(){const it=alerts(),on=!PL||PL.cfg.morning;
    The server checks everything again. Shown as done only after the robot's answer. One row = one account + robot. */
 const BM={rb:"all",mk:new Set(["XAU"]),sel:null,open:{own:true,friend:false,client:false},run:{},busy:false,last:null},BMK=["XAU","BTC","ETH","US500","USTEC"],BMG=[["own","O'zim"],["friend","Do'stlar"],["client","Mijozlar"]],
  bmk=s=>{const u=String(s||"").toUpperCase();return BMK.find(k=>u.startsWith(k))||u||"?"},bmLive=c=>D.now-c.t<6e5,
- BMW={none:"Robot topilmadi",off:"10 daqiqadan beri aloqa yo'q",cut:"Hisob uzilgan",client:"Mijoz bilan kelishilgani belgilanmagan",old:"Eski Strix: faqat hamma juftligi birga",busy:"Boshqa buyruq bajarilyapti, birozdan keyin qayta urining",net:"Aloqa uzildi, natija noma'lum",failed:"Robot rad etdi",expired:"Robot buyruqni olmadi",unknown:"Natija kelmadi, MT5 da tekshiring"};
+ BMW={none:"Robot topilmadi",off:"10 daqiqadan beri aloqa yo'q",cut:"Hisob uzilgan",client:"Mijoz bilan kelishilgani belgilanmagan",old:"Eski Strix: faqat hamma juftligi birga",busy:"Boshqa buyruq bajarilyapti, birozdan keyin qayta urining",cancel:"Bekor qilindi: favqulodda to'xtatish bosildi",stopped:"Shu orada to'xtatilgan, davom ettirilmadi. Yangi holatni ko'rib, qayta bosing",again:"Yana ishlayapti: kimdir qayta yoqqan",net:"Aloqa uzildi, natija noma'lum",failed:"Robot rad etdi",expired:"Robot buyruqni olmadi",unknown:"Natija kelmadi, MT5 da tekshiring"};
 function bmAll(){const R=[];for(const a of D.accounts){if(a.arch)continue;const G={};for(const c of a.charts||[])(G[c.robot]||(G[c.robot]=[])).push(c);
   for(const rb in G){const L=G[rb].filter(bmLive),C=[...L,...G[rb].filter(c=>!bmLive(c)&&!L.some(x=>bmk(x.sym)===bmk(c.sym)))];   /* a silent chart stays in the list (GL.1); only an old copy of a market that works again is dropped */
   R.push({id:a.login+"|"+rb,login:String(a.login),name:a.name||a.login,pn:bmPn(a),cat:a.cat,rb,v:C[0].v||"?",C:C.slice().sort((x,y)=>(BMK.indexOf(bmk(x.sym))+99)%99-(BMK.indexOf(bmk(y.sym))+99)%99),cut:!!(a.dev&&a.dev.mode==="rejected")})}}return R}
 const bmMks=R=>{const S=new Set(R.filter(r=>BM.rb==="all"||r.rb===BM.rb).flatMap(r=>r.C.map(c=>bmk(c.sym))));return[...BMK.filter(k=>S.has(k)),...[...S].filter(k=>!BMK.includes(k)).sort()]},
- bmC=r=>r.C.filter(c=>BM.mk.has(bmk(c.sym))),bmL=r=>bmC(r).filter(bmLive),bmOff=r=>bmC(r).filter(c=>!bmLive(c)),bmPz=c=>css(c)==="pause"||!!c.pby&&css(c)!=="work",   /* Falcon shows an error or limit instead of its pause: then the server's mark tells (GL.7) */
+ bmC=r=>r.C.filter(c=>BM.mk.has(bmk(c.sym))),bmL=r=>bmC(r).filter(bmLive),bmOff=r=>bmC(r).filter(c=>!bmLive(c)),bmPz=c=>css(c)==="pause"||!!(c.pz||c.pby)&&css(c)!=="work",   /* Falcon shows an error or limit instead of its pause: then the server's mark tells (GL.7) */
  bmRun=r=>bmL(r).filter(c=>!bmPz(c)),bmStop=r=>bmL(r).filter(bmPz),bmV16=r=>r.rb==="strix"&&vcmp(r.v,"1.17")<0,
  bmOld=r=>bmV16(r)&&!r.C.filter(bmLive).every(c=>BM.mk.has(bmk(c.sym))),bmCan=r=>bmL(r).length>0&&!r.cut&&!bmOld(r),
  bmList=R=>R.filter(r=>(BM.rb==="all"||r.rb===BM.rb)&&bmC(r).length),bmGrp=(L,g)=>L.filter(r=>bmCan(r)&&(g==="all"||r.cat===g)),bmSel=L=>L.filter(r=>bmCan(r)&&BM.sel.has(r.id)),
@@ -847,11 +854,17 @@ const bmMks=R=>{const S=new Set(R.filter(r=>BM.rb==="all"||r.rb===BM.rb).flatMap
 function bmPreset(L){BM.sel=new Set(L.filter(r=>bmCan(r)&&r.cat!=="client"&&(bmRun(r).length||bmStop(r).some(c=>c.pby==="adm"))).map(r=>r.id))}
 /* one word per robot: w waiting | g done | q done, but orders are still there | u result unknown | r not done */
 const bmLeft=x=>{const m=x.m||"",a=m.match(/o'chirildi:\s*(\d+)\s*\/\s*(\d+)/),b=m.match(/(\d+) order (?:hali turibdi|qoldi)/);return a?Math.max(0,a[2]-a[1]):b?+b[1]:0};
-function bmRes(id){const E=Object.entries(BM.run[id]||{}),X=E.map(e=>e[1]);if(!X.length)return null;if(X.some(x=>x.s==="new"))return["Yuborildi, javob kutilmoqda…","a","w"];if(X.some(x=>x.s==="sent"))return["Robot oldi, bajarmoqda…","a","w"];
- const B=X.filter(x=>x.s!=="done"),n=B.length&&X.length>B.length?`${X.length-B.length} / ${X.length} bajarildi. `:"";
- if(B.length){const f=B.find(x=>x.s!=="unknown"&&x.s!=="net")||B[0],u=f.s==="unknown"||f.s==="net";return[n+(BMW[f.s]||f.s)+(f.s==="failed"&&f.m?": "+f.m.slice(0,140):""),u?"a":"r",u?"u":"r"]}
- if(BM.last&&BM.last.cmd==="pause"){const O={};for(const a of D.accounts)for(const c of a.charts||[])O[c.rid]=c;const l=E.reduce((s,[q,x])=>s+(O[q]&&x.at&&O[q].t>x.at&&bmLive(O[q])?+O[q].no||0:bmLeft(x)),0);if(l)return[`To'xtadi, lekin ${l} ta order hali turibdi`,"a","q"]}
- if(BM.last&&BM.last.cmd==="resume"){const O={};for(const a of D.accounts)for(const c of a.charts||[])O[c.rid]=c;   /* the robot answers "done" also when a limit still stops it (GN.1); a newer state of the chart wins */
+const bmRes=id=>runRes(Object.entries(BM.run[id]||{}),BM.last&&BM.last.cmd);
+/* E = [[chart, {s: state of the command, m: words of the robot, at: server time}]]; used by the lower card and by the emergency card (GP.1, GP.5) */
+/* post = not at the server yet | new = waits for the robot | sent = the robot works on it */
+const runWait=x=>["post","new","sent"].includes(x.s);
+function runRes(E,cmd){const X=E.map(e=>e[1]);if(!X.length)return null;const O={};for(const a of D.all||D.accounts)for(const c of a.charts||[])O[c.rid]=c;
+ /* stopped, but a state newer than the answer says that it trades again (GR.2); 5 s for a state that was on the way */
+ const B=E.map(([q,x])=>x.s==="done"&&cmd==="pause"&&O[q]&&x.at&&O[q].t>x.at+5e3&&bmLive(O[q])&&css(O[q])==="work"?{...x,s:"again"}:x).filter(x=>x.s!=="done"&&!runWait(x)),wt=X.filter(runWait),dn=X.length-B.length-wt.length,n=B.length&&dn?`${dn} / ${X.length} bajarildi. `:"";
+ if(B.length){const f=B.find(x=>x.s!=="unknown"&&x.s!=="net")||B[0],u=f.s==="unknown"||f.s==="net";return[n+(BMW[f.s]||f.s)+(f.s==="failed"&&f.m?": "+f.m.slice(0,140):"")+(wt.length?` (yana ${wt.length} ta javob kutilmoqda)`:""),u?"a":"r",u?"u":"r"]}
+ if(wt.length)return[wt.some(x=>x.s==="post")?"Yuborilmoqda…":wt.some(x=>x.s==="new")?"Yuborildi, javob kutilmoqda…":"Robot oldi, bajarmoqda…","a","w"];
+ if(cmd==="pause"){const l=E.reduce((s,[q,x])=>s+(O[q]&&x.at&&O[q].t>x.at&&bmLive(O[q])?+O[q].no||0:bmLeft(x)),0);if(l)return[`To'xtadi, lekin ${l} ta order hali turibdi`,"a","q"]}
+ if(cmd==="resume"){   /* the robot answers "done" also when a limit still stops it (GN.1); a newer state of the chart wins */
   for(const[q,x]of E){const c=O[q],n=c&&x.at&&c.t>x.at&&bmLive(c),m=(x.m||"").match(/lekin\s+([^\n]+)/i),w=n?(bmPz(c)?"hali to'xtatilgan":bmHl(c)?bmHl(c)[0].toLowerCase():""):m?m[1].slice(0,120):"";if(w)return[`Yoqildi, lekin savdo ochilmaydi: ${w}`,"a","l"]}}
  return["Bajarildi","g","g"]}
 /* state of a chart apart from the pause (GN.2): [text, colour] | null = normal | undefined = the server does not know. c.hl (worker v86): "" or the state behind a pause */
@@ -861,7 +874,7 @@ const BMH={"DAILY LIMIT":"Kunlik limit","DD LIMIT":"Umumiy pasayish limiti","WEE
  bmPn=a=>a.cat==="own"?"O'zim":(pmap()[a.login]||{}).name||a.person||"";
 const bmIs=(id,k)=>(bmRes(id)||[])[2]===k,bmBad=id=>bmIs(id,"r")||bmIs(id,"u");
 function bmRow(r){const C=bmC(r),V=bmL(r),w=bmRun(r),z=bmStop(r),st=bmRes(r.id),can=bmCan(r),on=can&&BM.sel.has(r.id),lo=z.reduce((s,c)=>s+(+c.no||0),0),off=bmOff(r),nm=X=>X.map(c=>bmk(c.sym)).join(", "),
-  why=r.cut||off.length===C.length?"":bmOld(r)?"Eski versiya: alohida to'xtatilsa, boshqa juftliklar ham to'xtaydi. Avval robotni yangilang":z.some(c=>c.pby==="own")?"Hisob egasi o'zi to'xtatgan":z.some(c=>!c.pby)?"Kim to'xtatgani noma'lum":"",
+  why=r.cut||off.length===C.length?"":bmOld(r)?"Eski versiya: alohida to'xtatilsa, boshqa juftliklar ham to'xtaydi. Avval robotni yangilang":z.some(c=>c.pby==="own")?"Hisob egasi o'zi to'xtatgan":z.some(c=>c.pby==="tg")?"Telegram orqali to'xtatilgan":z.some(c=>!c.pby)?"Kim to'xtatgani noma'lum":V.some(c=>c.tga)?"Telegram'da to'xtatish so'ralgan, bajarilgani bu yerda ko'rinmaydi":"",
   t0=V.length?ago(Math.min(...V.map(c=>c.t))):"",al=r.cut?["Hisob uzilgan",0]:off.length===C.length?[ago(Math.max(...C.map(c=>c.t)))+" oldin",0]:[t0==="hozir"?t0:t0+" oldin",!off.length],
   H=new Map();for(const c of V){let h=bmHl(c);if(h===undefined&&r.C.some(x=>bmLive(x)&&css(x)==="work"))h=null;const k=h===undefined?"?":h?h[0]:"";H.has(k)||H.set(k,{h,L:[]});H.get(k).L.push(c)}
   const ho=[...H.values()].map(({h,L})=>h===undefined?`<span class="mut" title="Robot to'xtatilgan paytda limitni aytmaydi">noma'lum</span>`:`<span class="pill ${h?h[1]:"pg"}">${H.size>1?esc(nm(L))+" · ":""}${h?esc(h[0]):"Normal"}</span>`).join(" "),hk=H.size===1&&H.has("");
@@ -887,16 +900,24 @@ async function bmAsk(L,cmd,again){const f=cmd==="pause"?bmRun:bmStop,J=L.filter(
  const yes=await ask({t:`${nm} ${cmd==="pause"?"to'xtatilsinmi?":"davom ettirilsinmi?"}`,l:[`${L.length} ta robot: ${L.map(bmTry).join(", ")}`,cmd==="pause"?`${bmSum(L,f,"no")} ta kutayotgan order o'chiriladi va qayta qo'yilmaydi.`:"Robot orderlarni yana o'zi qo'yadi, ba'zilari keyingi shamda chiqadi.",...(cmd==="pause"&&np?[`${np} ta ochiq savdo yopilmaydi, robot uni boshqarishda davom etadi.`]:[]),...(rest.length?[`O'zgarmaydi: ${rest.join(", ")}.`]:[])],
   w:[cl.length?`Mijoz hisobi: ${cl.map(r=>r.name).join(", ")}.`:"",ow.length?`Siz to'xtatmagansiz yoki noma'lum: ${ow.map(r=>r.name).join(", ")}.`:"",sil.length?`Aloqa yo'q, buyruq yetib bormaydi: ${sil.map(r=>`${r.name} (${bmOff(r).map(c=>bmk(c.sym)).join(", ")})`).join(", ")}. MT5 da tekshiring.`:"",old?"Eski Strix davom ettirilsa, uning eng katta pasayish to'xtashi ham bekor bo'ladi.":""].filter(Boolean).join(" "),agree:cl.length>0});
  if(yes)bmSend(J,cmd,cl.length>0,again)}
-/* J = [{id: row, rids}]; at most 80 charts per request (server limit) */
-async function bmSend(J,cmd,agreed,again){if(BM.busy)return;BM.busy=true;if(!again)BM.run={};BM.last={cmd};const own={},T=[];for(const x of J){BM.run[x.id]={...BM.run[x.id]};for(const q of x.rids){own[q]=x.id;BM.run[x.id][q]={s:"new",m:""}}}bmDraw();
- const all=Object.keys(own),t0=Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms));let er="";
+/* Sends one command to charts and follows every answer; used by both cards. put(chart, {s, m, at}) stores, show() draws. At most 80 charts per request (server limit).
+   An emergency stop (STOP.n goes up) ends every resume that this page still sends; a resume that slips through is stopped again (GP.4). */
+const STOP={n:0,at:new Map(),again:null},REQ_MS=15e3;   /* at: chart -> number of its last emergency stop, so a second stop does not forget the first (GR.1) */
+async function sendMany(all,cmd,opt,put,show){if(cmd==="resume")opt={...opt,asof:(D.srv||D.now)+Date.now()-(load.got||Date.now())};   /* the server refuses it for charts stopped after this moment, however late it arrives (GS.2) */
+ const T=[],t0=Date.now(),n0=STOP.n,wait=ms=>new Promise(r=>setTimeout(r,ms)),cut=()=>cmd==="resume"&&STOP.n!==n0;let er="";
+ const undo=L=>{const X=L.filter(q=>STOP.at.get(q)>n0);if(X.length&&STOP.again)STOP.again(X)};
  /* the answer got lost on the way: ask again, the server then tells the id of the open command (GL.3) */
- for(let i=0;i<all.length;i+=80){const P=all.slice(i,i+80);for(let k=0;k<3;k++){try{const r=await api("/api/adm/act",{act:"many",cmd,rids:P,agreed});if(!Array.isArray(r.sent))throw new Error("Server hali yangilanmagan (v85 kerak)");for(const x of r.sent)T.push([x.id,x.rid]);for(const x of r.skip||[])if(own[x.rid]){if(x.why==="busy"&&x.id&&x.cmd===cmd)T.push([x.id,x.rid]);else BM.run[own[x.rid]][x.rid]={s:x.why,m:""}}break}
-  catch(e){const net=e instanceof TypeError||e.status>=500;if(net&&k<2){await wait(2000);continue}if(!net)er=e.message;for(const q of P)BM.run[own[q]][q]={s:net?"net":"yuborilmadi: "+e.message,m:""};break}}}
- if(er)toast("⛔ "+er);bmOpenBad();bmDraw();let W=T;
- while(W.length&&Date.now()-t0<33e4){await wait(3000);try{const S={};for(let i=0;i<W.length;i+=80){const a=await api("/api/adm/act",{act:"manyst",ids:W.slice(i,i+80).map(x=>x[0])});for(const x of a.st||[])S[x.id]={...x,at:a.now}}
-   for(const[id,q]of W)if(S[id])BM.run[own[q]][q]={s:S[id].s,m:S[id].m||"",at:S[id].at};W=W.filter(([id])=>!S[id]||S[id].s==="new"||S[id].s==="sent");bmOpenBad();bmDraw()}catch(e){}}
- for(const[,q]of W)BM.run[own[q]][q]={s:"unknown",m:""};BM.busy=false;bmOpenBad();bmDraw();load()}
+ for(let i=0;i<all.length;i+=80){const P=all.slice(i,i+80);for(let k=0;k<3;k++){if(cut()){if(k)undo(P);P.forEach(q=>put(q,{s:"cancel",m:""}));break}
+  try{const r=await api("/api/adm/act",{act:"many",cmd,rids:P,...opt},REQ_MS);if(!Array.isArray(r.sent))throw new Error("Server hali yangilanmagan (v85 kerak)");if(cut())undo(r.sent.map(x=>x.rid));
+   const on=x=>{T.push([x.id,x.rid]);put(x.rid,{s:"new",m:""})};r.sent.forEach(on);for(const x of r.skip||[]){if(x.why==="busy"&&x.id&&x.cmd===cmd)on(x);else put(x.rid,{s:x.why,m:""})}break}
+  catch(e){const net=e instanceof TypeError||e.status>=500;if(net&&k<2){await wait(cmd==="pause"&&opt.stop?700:2000);continue}if(cut())undo(P);if(!net)er=e.message;P.forEach(q=>put(q,{s:net?"net":"yuborilmadi: "+e.message,m:""}));break}}}
+ if(er)toast("⛔ "+er);show();let W=T;
+ while(W.length&&Date.now()-t0<33e4){await wait(3000);try{const S={};for(let i=0;i<W.length;i+=80){const a=await api("/api/adm/act",{act:"manyst",ids:W.slice(i,i+80).map(x=>x[0])},REQ_MS);for(const x of a.st||[])S[x.id]={...x,at:a.now}}
+   for(const[id,q]of W)if(S[id])put(q,{s:S[id].s,m:S[id].m||"",at:S[id].at});W=W.filter(([id])=>!S[id]||S[id].s==="new"||S[id].s==="sent");show()}catch(e){}}
+ for(const[,q]of W)put(q,{s:"unknown",m:""})}
+/* J = [{id: row, rids}] */
+async function bmSend(J,cmd,agreed,again){if(BM.busy)return;BM.busy=true;if(!again)BM.run={};BM.last={cmd};const own={},run=BM.run;if(cmd==="resume")esForget(J.flatMap(x=>x.rids));for(const x of J){run[x.id]={...run[x.id]};for(const q of x.rids){own[q]=x.id;run[x.id][q]={s:"post",m:""}}}bmDraw();
+ await sendMany(Object.keys(own),cmd,{agreed},(q,x)=>{if(own[q])run[own[q]][q]=x},()=>{bmOpenBad();bmDraw()});BM.busy=false;bmOpenBad();bmDraw();load(true)}
 function bmOpenBad(){for(const r of bmAll())if(bmBad(r.id))BM.open[r.cat]=true}
 function bmDraw(){if(TAB==="b"&&!document.querySelector("dialog[open]"))draw()}
 function bmKeep(q){draw();const e=q&&document.querySelector(q);if(e)e.focus({preventScroll:true})}
@@ -908,46 +929,70 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  const L=bmList(R);if(k==="g"){const X=bmGrp(L,v),on=X.every(r=>BM.sel.has(r.id));X.forEach(r=>on?BM.sel.delete(r.id):BM.sel.add(r.id));return bmKeep(q)}
  if(k==="one"){const r=L.find(x=>x.id===v);if(r)bmAsk([r],bmRun(r).length?"pause":"resume");return}
  if(k==="do")return bmAsk(bmSel(L).filter(r=>(v==="pause"?bmRun:bmStop)(r).length),v);
- if(k==="re"&&BM.last){const I=Object.keys(BM.run).filter(bmBad),cmd=BM.last.cmd;b.disabled=true;load().then(()=>{const A=bmList(bmAll()).filter(r=>I.includes(r.id)),need=A.filter(r=>bmCan(r)&&(cmd==="pause"?bmRun:bmStop)(r).length);
+ if(k==="re"&&BM.last){const I=Object.keys(BM.run).filter(bmBad),cmd=BM.last.cmd;b.disabled=true;load(true).then(()=>{const A=bmList(bmAll()).filter(r=>I.includes(r.id)),need=A.filter(r=>bmCan(r)&&(cmd==="pause"?bmRun:bmStop)(r).length);
    for(const r of A)if(!need.includes(r)&&bmCan(r))delete BM.run[r.id];bmDraw();need.length?bmAsk(need,cmd,true):toast("Yangi holat: qayta yuborish kerak emas yoki robot bilan aloqa yo'q")});return}});
 document.addEventListener("change",e=>{const c=e.target.dataset&&e.target.dataset.bmc;if(!c||!BM.sel)return;const kb=e.target.matches(":focus-visible");e.target.checked?BM.sel.add(c):BM.sel.delete(c);bmKeep(kb?`[data-bmc="${c}"]`:"")});
-/* group 6 (D-015): Stop / Resume all follow the group chosen on top, narrowed by Robot and Bozor; one scope window is the only
-   confirmation (no client tick, it says how many client accounts are in); then one result per target with retry of failed ones only.
-   "Hammasi" with no narrowing keeps the single target:"*" call (fastest). Otherwise per account (/api/adm/act) or, when a robot or a
-   market is chosen, per chart (/api/adm/cmd), all sent at once. Charts without contact are still sent and marked. */
-let BR="all",ESM="all",ES=null,ESBUSY=false;
-const SCN={all:"Hammasi",own:"O'zim",friend:"Do'stlar",client:"Mijozlar"};
-function esScope(cmd){const A=D.accounts.filter(inSc),C=[];for(const a of A)for(const c of a.charts)if((BR==="all"||c.robot===BR)&&(ESM==="all"||PAIR(c.sym)===ESM))C.push([a,c]);
- const pz=c=>css(c)==="pause",go=C.filter(([,c])=>cmd==="pause"?!pz(c):pz(c)),sk=C.filter(x=>!go.includes(x)),off=go.filter(([,c])=>!(D.now-c.t<6e5)),acc=[...new Map(go.map(([a])=>[String(a.login),a])).values()];
- return{A,C,go,sk,off,acc,cl:acc.filter(a=>a.cat==="client").length,mode:SC==="all"&&BR==="all"&&ESM==="all"?"all":BR==="all"&&ESM==="all"?"acc":"chart"}}
-function esWin(cmd,S){return new Promise(done=>{const d=document.createElement("dialog");d.className="askd esw";d.setAttribute("aria-labelledby","est");const P=cmd==="pause",nm=([a,c])=>(a.name||a.login)+" · "+PAIR(c.sym);
+/* Emergency card (D-015, NEXT GP): stop / resume for the group, robot and market chosen in the card. Sending and answers = sendMany / runRes of the lower card.
+   A stop goes to EVERY chart of the choice, also to one that looks stopped (the page can be 20-40 s old, GP.6), and the server refuses it only when no robot can get it
+   (many + stop, worker v86). One result line per account + robot; what did not stop stands on top. */
+let BR="all",ESM="all",ES=null;
+const SCN={all:"Hammasi",own:"O'zim",friend:"Do'stlar",client:"Mijozlar"},esBusy=()=>!!(ES&&ES.busy),esLb=(a,c)=>`${a.name||a.login} · ${c.robot==="strix"?"Strix":"Falcon"}${a.cat==="client"?" · mijoz":""}${a.arch?" · arxiv":""}`,esNm=([a,c])=>(a.name||a.login)+" · "+bmk(c.sym),
+ esCan=(a,c)=>bmLive(c)&&!(a.dev&&a.dev.mode==="rejected");
+/* a stop also reaches a robot that still works on an archived account; a resume does not */
+function esScope(cmd){const C=[];for(const a of(cmd==="pause"?D.all:D.accounts).filter(inSc))for(const c of a.charts)if((!a.arch||bmLive(c))&&(BR==="all"||c.robot===BR)&&(ESM==="all"||bmk(c.sym)===ESM)&&(bmLive(c)||!a.charts.some(x=>x!==c&&bmLive(x)&&x.robot===c.robot&&bmk(x.sym)===bmk(c.sym))))C.push([a,c]);
+ const can=C.filter(([a,c])=>esCan(a,c)),off=C.filter(([a,c])=>!esCan(a,c)),pz=can.filter(([,c])=>bmPz(c)||c.tga),go=cmd==="pause"?can:pz,acc=[...new Map(go.map(([a])=>[String(a.login),a])).values()];
+ return{C,go,off,pz,run:can.filter(([,c])=>!bmPz(c)),acc,cl:acc.filter(a=>a.cat==="client")}}
+function esWin(cmd,S){return new Promise(done=>{const d=document.createElement("dialog");d.className="askd esw";d.setAttribute("aria-labelledby","est");const P=cmd==="pause",nm=L=>esc(L.map(esNm).join(", ")),rest=S.C.filter(x=>!S.go.includes(x)&&!S.off.includes(x));
  d.innerHTML=`<h2 id="est">${P?"Hammasini to'xtatish":"Hammasini davom ettirish"}</h2>
- <p><b>${esc(SCN[SC])}</b>${BR!=="all"?" · "+esc(RB[BR]||BR):""}${ESM!=="all"?" · "+esc(ESM):""}: <b>${S.acc.length}</b> hisob${S.cl?` (shundan <b>${S.cl}</b> mijoz)`:""}, <b>${S.go.length}</b> grafik ${P?"to'xtatiladi":"davom ettiriladi"}.</p>
- ${P?'<p class="mut">Yangi savdo ochilmaydi. Ochiq pozitsiyalar SL/TP bilan qoladi.</p>':""}
- ${S.off.length?`<p class="askw">${S.off.length} ta grafikda aloqa yo'q yoki ma'lumot eski: buyruq baribir yuboriladi.</p>`:""}
- ${S.mode==="chart"&&S.go.some(([,c])=>c.robot==="strix"&&vcmp(c.v||"0","1.17")<0)?`<p class="askw">Eski Strix (v1.17 dan past) bitta juftlikka buyruq olsa ham hamma juftligida bajaradi.</p>`:""}
- ${S.sk.length?`<details><summary>O'tkazib yuboriladi: ${S.sk.length} grafik (${P?"allaqachon to'xtatilgan":"allaqachon ishlayapti"})</summary><p class="mut">${esc(S.sk.map(nm).join(", "))}</p></details>`:""}
- <details><summary>O'zgaradigan grafiklar (${S.go.length})</summary><p class="mut">${esc(S.go.map(nm).join(", "))||"—"}</p></details>
+ <p><b>${esc(SCN[SC])}</b>${BR!=="all"?" · "+esc(RB[BR]||BR):""}${ESM!=="all"?" · "+esc(ESM):""}: <b>${S.acc.length}</b> hisob${S.cl.length?` (shundan <b>${S.cl.length}</b> mijoz)`:""}, <b>${S.go.length}</b> grafik ${P?"to'xtatiladi":"davom ettiriladi"}.</p>
+ <p class="mut">${P?"Kutayotgan orderlar o'chiriladi va qayta qo'yilmaydi. Yangi savdo ochilmaydi. Ochiq savdolar yopilmaydi, SL/TP bilan qoladi.":"Robot orderlarni yana o'zi qo'yadi, ba'zilari keyingi shamda chiqadi."}</p>
+ ${S.off.length?`<p class="askw">Aloqa yo'q, buyruq yetib bormaydi: ${nm(S.off)}. MT5 da qo'lda ${P?"to'xtating":"tekshiring"}.</p>`:""}
+ ${P&&S.go.some(([a,c])=>c.robot==="strix"&&vcmp(c.v||"0","1.17")<0&&a.charts.some(x=>x.robot==="strix"&&bmLive(x)&&!S.go.some(g=>g[1]===x)))?`<p class="askw">Eski Strix (v1.17 dan past) bitta juftlikka buyruq olsa ham hamma juftligida to'xtaydi.</p>`:""}
+ ${P&&S.pz.length?`<details><summary>Allaqachon to'xtatilgan ko'rinadi: ${S.pz.length} grafik (buyruq ularga ham boradi)</summary><p class="mut">${nm(S.pz)}</p></details>`:""}
+ ${!P&&rest.length?`<details><summary>O'zgarmaydi, to'xtatilmagan: ${rest.length} grafik</summary><p class="mut">${nm(rest)}</p></details>`:""}
+ <details><summary>Buyruq boradigan grafiklar (${S.go.length})</summary><p class="mut">${nm(S.go)||"—"}</p></details>
  <div class="askb"><button class="btn" value="0">Bekor qilish</button><button class="btn ${P?"redb":"p"} esgo" value="1"${S.go.length?"":" disabled"}>${P?"To'xtatish":"Davom ettirish"} (${S.go.length})</button></div>`;
  const[no,yes]=[d.querySelector('[value="0"]'),d.querySelector('[value="1"]')],end=v=>{d.close();d.remove();done(v)};
  no.addEventListener("click",()=>end(false));yes.addEventListener("click",()=>end(true));d.addEventListener("cancel",e=>{e.preventDefault();end(false)});document.body.appendChild(d);d.showModal();(S.go.length?yes:no).focus()})}
-async function esRun(cmd){if(ESBUSY)return;const S=esScope(cmd);if(!await esWin(cmd,S))return;if(!BM.busy)BM.run={};   /* the old answers in the table below are no longer true */
- const T=S.mode==="all"?[{all:1,label:"Hamma hisoblar ("+S.acc.length+")"}]:S.mode==="acc"?S.acc.map(a=>({login:a.login,label:(a.name||a.login)+(a.cat==="client"?" · mijoz":"")})):S.go.map(([a,c])=>({login:a.login,rid:c.rid,label:(a.name||a.login)+" · "+PAIR(c.sym)}));
- ES={cmd,title:(cmd==="pause"?"To'xtatish":"Davom ettirish")+" · "+SCN[SC]+(BR!=="all"?" · "+(RB[BR]||BR):"")+(ESM!=="all"?" · "+ESM:""),items:T};esSend(T)}
-async function esSend(T){ESBUSY=true;for(const it of T){it.er="";it.sent=false}draw();const cmd=ES.cmd;
- await Promise.all(T.map(async it=>{try{const r=it.all?await api("/api/adm/act",{act:cmd,target:"*"}):it.rid?await api("/api/adm/cmd",{login:it.login,rid:it.rid,cmd}):await api("/api/adm/act",{act:cmd,login:it.login});it.sent=true;it.t0=D.now+(Date.now()-(load.got||Date.now()))}catch(e){it.er=e.message}}));
- ESBUSY=false;const bad=T.filter(x=>x.er).length;toast(bad?`⛔ ${T.length-bad} / ${T.length} yuborildi`:"⏳ Hammasi yuborildi");draw();for(const w of[4e3,1e4,25e3])setTimeout(()=>{load.pt=0;load()},w)}
-function esState(it){if(it.er)return["xato: "+it.er,"r",1];if(!it.sent)return["yuborilmoqda","mut",0];if(!it.rid)return["yuborildi","a",0];
- const M=(D.cmds||[]).filter(x=>x.rid===it.rid&&x.cmd===ES.cmd&&x.created>=it.t0-6e4&&x.created<=it.t0+3e5);if(M.length!==1)return["yuborildi","a",0];const s=M[0].status;
- return s==="done"?["bajarildi","g",0]:s==="failed"?["xato","r",1]:s==="expired"?["eskirdi","r",1]:["kutmoqda","a",0]}
-async function esRetry(){if(!ES||ESBUSY)return;const R=ES.items.filter(it=>esState(it)[2]);if(!R.length)return;if(!await ask({t:"Faqat xato bo'lganlarini qayta yuborish?",l:[R.map(x=>x.label).join(", ")],ok:"Qayta yuborish",red:ES.cmd==="pause"}))return;esSend(R)}
-function vB(){const ic={done:["bajarildi","g"],failed:["xato","r"],expired:["eskirdi","a"],unknown:["noma'lum","a"],sent:["yuborildi","a"],new:["kutmoqda","a"]},bad=D.cmds.filter(c=>["failed","expired","unknown"].includes(c.status)).length;
- const ch=D.accounts.filter(inSc).flatMap(a=>a.charts),RR=[...new Set(ch.map(c=>c.robot))].sort(),MM=[...new Set(ch.map(c=>PAIR(c.sym)))].sort();if(!RR.includes(BR))BR="all";if(!MM.includes(ESM))ESM="all";
- const S=esScope("pause"),ES_=ES?ES.items.map(esState):[];
+/* second question of a resume: robots that the owner did not stop himself, client accounts, old Strix (GL.12, GP.7) */
+async function esSure(L){const ow=L.filter(([,c])=>c.pby!=="adm"),cl=[...new Set(L.filter(([a])=>a.cat==="client").map(([a])=>a.name||a.login))],old=L.some(([,c])=>c.robot==="strix"&&vcmp(c.v||"0","1.17")<0);if(!ow.length&&!cl.length&&!old)return true;
+ return ask({t:"Rostdan davom ettirilsinmi?",l:ow.length?["Bu robotlarni siz to'xtatmagansiz yoki kim to'xtatgani noma'lum:",ow.map(esNm).join(", ")]:[`${L.length} ta grafik davom ettiriladi.`],
+  w:[cl.length?`Mijoz hisobi: ${cl.join(", ")}.`:"",old?"Eski Strix davom ettirilsa, uning eng katta pasayish to'xtashi ham bekor bo'ladi.":""].filter(Boolean).join(" "),agree:cl.length>0,ok:"Davom ettirish"})}
+async function esRun(cmd){if(cmd==="resume"&&esBusy())return toast("Buyruq tugashini kuting");const S=esScope(cmd);if(!await esWin(cmd,S))return;if(cmd==="resume"&&!await esSure(S.go))return;if(!BM.busy)BM.run={};   /* the old answers in the table below are no longer true */
+ ES={cmd,title:(cmd==="pause"?"To'xtatish":"Davom ettirish")+" · "+SCN[SC]+(BR!=="all"?" · "+(RB[BR]||BR):"")+(ESM!=="all"?" · "+ESM:""),it:{},run:{},busy:0};
+ for(const[a,c]of[...S.go,...S.off]){ES.it[c.rid]={k:a.login+"|"+c.robot,lb:esLb(a,c),sym:bmk(c.sym)};ES.run[c.rid]={s:a.dev&&a.dev.mode==="rejected"?"cut":bmLive(c)?"post":"off",m:""}}
+ esSend(ES,S.go.map(([,c])=>c.rid))}
+/* a stop is never held back by another command of this page: every run keeps its own object */
+async function esSend(E,rids){const stop=E.cmd==="pause",put=(q,x)=>{if(E.it[q])E.run[q]=x};for(const q of rids)put(q,{s:"post",m:""});E.busy++;
+ if(stop){STOP.n++;for(const q of[...Object.keys(E.it),...rids])STOP.at.set(q,STOP.n);
+  STOP.again=L=>{const X=ES&&ES.cmd==="pause"?ES:E;for(const a of D.all)for(const c of a.charts)if(L.includes(c.rid)&&!X.it[c.rid])X.it[c.rid]={k:a.login+"|"+c.robot,lb:esLb(a,c),sym:bmk(c.sym)};esSend(X,L)}}bmDraw();
+ await sendMany(rids,E.cmd,stop?{stop:true}:{agreed:rids.some(q=>D.accounts.some(a=>a.cat==="client"&&a.charts.some(c=>c.rid===q)))},put,()=>{const n=Object.values(E.run).filter(x=>x.s==="done").length;bmDraw();if(n>(E.n||0)&&ES===E)load(true);E.n=n});E.busy--;if(ES===E){bmDraw();load(true)}}
+/* one line per account + robot: [label, text, colour, kind]; kinds as in runRes: r u q l w g */
+function esRows(){const G=new Map();for(const q in ES.it){const it=ES.it[q];G.has(it.k)||G.set(it.k,{lb:it.lb,E:[]});G.get(it.k).E.push([q,ES.run[q]])}
+ const O="ruqlwg";return[...G.values()].map(({lb,E})=>{const r=runRes(E,ES.cmd),bad=E.filter(e=>esIll(e)).map(([q])=>ES.it[q].sym);let t=r[0];
+  if(E.some(([,x])=>x.s==="off"||x.s==="cut")){r[1]=r[2]="r";t=E.some(([,x])=>x.s==="off")?"Aloqa yo'q, buyruq yetib bormadi. MT5 da qo'lda "+(ES.cmd==="pause"?"to'xtating":"tekshiring"):"Hisob uzilgan, buyruq yetib bormaydi. MT5 da tekshiring"}
+  return[lb,(bad.length&&bad.length<E.length?bad.join(", ")+": ":"")+t,r[1],r[2]]}).sort((x,y)=>O.indexOf(x[3])-O.indexOf(y[3]))}
+const esIll=e=>["r","u"].includes(runRes([e],ES.cmd)[2]),esBad=()=>Object.entries(ES.run).filter(esIll).map(e=>e[0]);
+/* the state is read again first: a robot that did it meanwhile is not asked twice, one stopped by somebody else is named before a resume (GP.7) */
+async function esRetry(){if(!ES||ES.rd)return;const E=ES;E.rd=true;draw();await load(true);E.rd=false;if(ES!==E)return;
+ if(load.er&&E.cmd==="resume"){draw();return toast("Holat o'qilmadi, davom ettirish yuborilmadi. Birozdan keyin qayta bosing")}   /* a stop goes on also with the old state (GR.5) */
+ const O={};for(const a of D.all)for(const c of a.charts)O[c.rid]=[a,c];
+ const B=esBad(),L=[];for(const q of B){const x=O[q];if(!x||!esCan(...x)){if(x)E.run[q]={s:bmLive(x[1])?"cut":"off",m:""};continue}if(E.cmd==="resume"&&!bmPz(x[1])&&!x[1].tga){E.run[q]={s:"done",m:"",at:x[1].t-1};continue}L.push(x)}
+ draw();if(!L.length)return toast(B.length&&esBad().length?"Bu robotlar bilan aloqa yo'q, MT5 da tekshiring":"Yangi holat: qayta yuborish kerak emas");
+ if(E.cmd==="resume"&&!await esSure(L))return;if(!await ask({t:"Bajarilmaganlarini qayta yuborish?",l:[L.map(esNm).join(", ")],ok:"Qayta yuborish",red:E.cmd==="pause"}))return;esSend(E,L.map(x=>x[1].rid))}
+/* robots that the owner himself resumes elsewhere on this page leave the result of the stop, they are not "not stopped" (GS.3) */
+function esForget(L){if(!ES||ES.cmd!=="pause")return;for(const q of L){delete ES.it[q];delete ES.run[q]}if(!Object.keys(ES.it).length)ES=null}
+function esPanel(){if(!ES)return"";const R=esRows(),N=k=>R.filter(r=>k.includes(r[3])).length,P=ES.cmd==="pause",g=N("g"),w=N("w"),b=N("ru"),q=N("ql"),ln=r=>`<div><span>${esc(r[0])}</span><b class="${r[2]}">${esc(r[1])}</b></div>`,ok=R.filter(r=>r[3]==="g"),no=R.filter(r=>r[3]!=="g");
+ return`<div class="esr" aria-live="polite"><div class="row fw"><b>${esc(ES.title)}</b><div class="wrap">${esBad().length&&!ES.rd?'<button class="btn warn sm" data-x="esre">Bajarilmaganini qayta yuborish</button>':""}<button class="btn sm" data-x="esx" aria-label="Natijani yopish">Yopish ✕</button></div></div>
+ <div class="ess">${[b?`<b class="r">${b} ta robot ${P?"TO'XTAMADI":"yoqilmadi"} yoki javobi noma'lum</b>`:"",q?`<b class="a">${q} tasini tekshiring</b>`:"",w?`<b class="a">${w} ta javob kutilmoqda</b>`:"",g?`<b class="g">${g} / ${R.length} robot ${P?"to'xtadi":"davom etyapti"}</b>`:""].filter(Boolean).join(" · ")}</div>
+ ${no.length?`<div class="lst">${no.map(ln).join("")}</div>`:""}${ok.length?`<details data-lk="esok"${no.length&&!OPENL.has("esok")?"":" open"}><summary>${P?"To'xtagan":"Davom etayotgan"} robotlar (${ok.length})</summary><div class="lst">${ok.map(ln).join("")}</div></details>`:""}</div>`}
+function vB(){const ic={done:["bajarildi","g"],failed:["xato","r"],expired:["eskirdi","a"],unknown:["noma'lum","a"],sent:["yuborildi","a"],new:["kutmoqda","a"],asked:["so'raldi","mut"]},bad=D.cmds.filter(c=>["failed","expired","unknown"].includes(c.status)).length;
+ const ch=D.accounts.filter(inSc).flatMap(a=>a.charts),RR=[...new Set(ch.map(c=>c.robot))].sort(),MM=[...new Set(ch.map(c=>bmk(c.sym)))].sort((x,y)=>(BMK.indexOf(x)+99)%99-(BMK.indexOf(y)+99)%99);if(!RR.includes(BR))BR="all";if(!MM.includes(ESM))ESM="all";
+ const S=esScope("pause");
  return head("Boshqaruv","Barcha robotlar",true)+`<section class="card" style="border-color:var(--rbd)"><h2 style="margin:0">Favqulodda boshqaruv</h2><div class="mut">Avval bitta oyna nima o'zgarishini ko'rsatadi, keyin buyruq ketadi.</div>
- <div class="wrap esf">${segSc()}<label class="mut" style="font-size:13px">Robot <select id="bro" aria-label="Robot">${[["all","Hammasi"],...RR.map(r=>[r,RB[r]||r])].map(([k,n])=>`<option value="${esc(k)}"${BR===k?" selected":""}>${esc(n)}</option>`).join("")}</select></label><label class="mut" style="font-size:13px">Bozor <select id="bmk" aria-label="Bozor">${[["all","Hammasi"],...MM.map(m=>[m,m])].map(([k,n])=>`<option value="${esc(k)}"${ESM===k?" selected":""}>${esc(n)}</option>`).join("")}</select></label></div><div class="mut esn">${esc(SCN[SC])}${BR!=="all"?" · "+esc(RB[BR]||BR):""}${ESM!=="all"?" · "+esc(ESM):""}: ${S.C.length} grafik, ${S.go.length-S.off.length} tasi ishlab turibdi${S.off.length?`, ${S.off.length} tasida aloqa yo'q`:""}.</div>
- <div class="esb"><button class="btn no esstop" data-x="stopall"${ESBUSY?" disabled":""}>Hammasini to'xtatish</button><button class="btn ok" data-x="resall"${ESBUSY?" disabled":""}>Hammasini davom ettirish</button></div>
- ${ES?`<div class="esr" aria-live="polite"><div class="row fw"><b>${esc(ES.title)}</b><div class="wrap">${ES_.some(s=>s[2])?`<button class="btn warn sm" data-x="esre"${ESBUSY?" disabled":""}>Faqat xatolarni qayta yuborish</button>`:""}<button class="btn sm" data-x="esx" aria-label="Natijani yopish">Yopish ✕</button></div></div><div class="lst">${ES.items.map((it,i)=>`<div><span>${esc(it.label)}</span><b class="${ES_[i][1]}">${esc(ES_[i][0])}</b></div>`).join("")}</div></div>`:""}</section>
+ <div class="wrap esf">${segSc()}<label class="mut" style="font-size:13px">Robot <select id="bro" aria-label="Robot">${[["all","Hammasi"],...RR.map(r=>[r,RB[r]||r])].map(([k,n])=>`<option value="${esc(k)}"${BR===k?" selected":""}>${esc(n)}</option>`).join("")}</select></label><label class="mut" style="font-size:13px">Bozor <select id="bmk" aria-label="Bozor">${[["all","Hammasi"],...MM.map(m=>[m,m])].map(([k,n])=>`<option value="${esc(k)}"${ESM===k?" selected":""}>${esc(n)}</option>`).join("")}</select></label></div><div class="mut esn">${esc(SCN[SC])}${BR!=="all"?" · "+esc(RB[BR]||BR):""}${ESM!=="all"?" · "+esc(ESM):""}: ${S.C.length} grafik, ${S.run.length} tasi yoqilgan${S.pz.length?`, ${S.C.length-S.run.length-S.off.length} tasi to'xtatilgan`:""}${S.off.length?`, ${S.off.length} tasida aloqa yo'q`:""}.</div>
+ <div class="esb"><button class="btn no esstop" data-x="stopall">Hammasini to'xtatish</button><button class="btn ok" data-x="resall"${esBusy()?" disabled":""}>Hammasini davom ettirish</button></div>
+ ${esPanel()}</section>
  ${bmCard()}
  <div class="fog">${fold("bcrit","sh","Kritik xatolar",`<span class="pill ${D.crit.length?"pr":"pg"}">${D.crit.length}</span>`,()=>D.crit.map(c=>`<div style="padding:6px 0;border-bottom:1px solid var(--bd2)"><b class="r">${esc(c.name||c.login)} · ${esc(c.sym)} · ${esc(c.t)}</b><div class="mut">${esc(c.s)}</div></div>`).join("")||'<div class="mut">Xato yo\'q</div>')}
  ${fold("bcmds","cmd","Oxirgi buyruqlar (24 soat)",D.cmds.length+" ta"+(bad?` · <b class="r">${bad} bajarilmadi</b>`:""),()=>`<div class="tw"><table>${D.cmds.map(c=>`<tr><td>${esc(c.cmd)}</td><td class="mut" style="white-space:normal;overflow-wrap:anywhere">${esc(c.rid)}</td><td class="${(ic[c.status]||["","mut"])[1]}" style="font-weight:600;white-space:normal">${(ic[c.status]||[c.status])[0]}${cmA(c)}</td></tr>`).join("")||'<tr><td class="mut">Yo\'q</td></tr>'}</table></div>`)}</div>`}
@@ -999,7 +1044,7 @@ document.addEventListener("input",e=>{if(e.target&&e.target.id==="wq"){WQ=e.targ
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-wf],[data-wp],[data-wsr]");if(!b)return;const d=b.dataset;if(d.wf)WF=d.wf;else if(d.wp)setPer(d.wp);else if(WS[0]===d.wsr)WS[1]=-WS[1];else WS=[d.wsr,d.wsr==="email"?1:-1];draw()});
 function draw(){if(!D)return;document.body.classList.toggle("hide",HIDE);$("#m").classList.toggle("accpg",TAB==="a");if(!PL&&(TAB==="p"))return;
  const KP=TAB==="a"&&ACC===draw.k&&!!document.querySelector("#m .ah");if(KP)keepGet();draw.k=TAB==="a"?ACC:"";
- $("#m").innerHTML={a:vAcc,d:vD,h:vH,p:vP,r:vR,g:vG,m:vM,v:vV,s:vS,u:vU,o:vO,b:vB,w:vW,f:vF}[TAB]();if(TAB==="h")hFit();if(TAB==="a")eqFill();if(KP)keepPut();
+ $("#m").innerHTML={a:vAcc,d:vD,h:vH,p:vP,r:vR,g:vG,m:vM,v:vV,s:vS,u:vU,o:vO,b:vB,w:vW,f:vF}[TAB]();if(TAB==="h")hFit();if(TAB==="a")eqFill();if(KP)keepPut();if(load.er)lerr();
  document.querySelectorAll("nav.side [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===(TAB==="a"?"h":TAB==="v"||TAB==="f"?"r":TAB)));
  const P=D.devices.filter(d=>d.mode==="pending").length,O=unseen().length;$("#bu").hidden=!P;$("#bu").textContent=P;$("#bo").hidden=!O;$("#bo").textContent=O;seenSync();if(TAB==="o"&&O){$("#bo").hidden=true}}
 function csv(){const A=hList().A,r=[["Login","Name","Group","Email","Balance","Equity","Today","Total result","Open","Pending","Status","Licence until"]];for(const a of A)r.push([a.login,a.name||"",CAT[a.cat][0],a.email||"",a.bal,(+a.bal||0)+(+a.fl||0),pl(a),totPL(a),a.n||0,a.pd||0,status(a)[0],a.dev&&a.dev.exp?day(a.dev.exp):""]);
