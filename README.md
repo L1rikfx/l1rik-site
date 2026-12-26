@@ -18,7 +18,7 @@
 | admin.html | /admin.html | Owner admin panel (accounts, robots, strategies, people, settings) |
 | terms.html, privacy.html | | Legal pages |
 | VERSION | /VERSION | Number of the released version |
-| qarz/ | /qarz/ | Separate personal app (Qarzlarim), not part of L1rik |
+| qarz/ | /qarz/ | Separate personal app (Qarzlarim v2: debts, wallets, expenses, credits, deposits, brokers), not part of L1rik; data in Telegram CloudStorage, d_ keys = format of v1; test tools/qarz_test.cjs |
 
 ## Shared files
 site.css (styles), logo.svg, favicon / icons, manifest.webmanifest (installable web app), CNAME (l1rik.com).

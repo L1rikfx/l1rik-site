@@ -7,463 +7,2320 @@
 <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/geist.css">
 <meta name="robots" content="noindex,nofollow">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!-- Personal bookkeeping app (v2): debts, wallets, expenses / income, credits, deposits, broker accounts.
+  CONTENTS of the script: 1 access · 2 helpers · 3 storage · 4 calculations · 5 sheets and forms · 6 forms per record · 7 pages · 8 actions · 9 backup · 10 start
+  DATA: Telegram CloudStorage of this bot (max 1024 keys, 4096 chars each). Records: one key each
+    d_ debt (format of v1, only the optional fields w, wa added), w_ wallet, k_ credit, s_ deposit, b_ broker, c_ category override.
+    Movements (ops) share chunks t_<device>_<number>. A device writes only its own chunks; an edit is a newer copy of the op (greater v), a deletion a mark {id, x: 1, v};
+    the greatest v of an id wins at loading. Every balance is computed from records and ops, never stored. v1 reads only d_, so going back to v1 loses nothing. -->
 <style>
-:root{
-  --bg:#f4f6fb; --card:#ffffff; --text:#0f172a; --muted:#5b6880; --line:#e7ebf3;
-  --accent:#3366ff; --accent-soft:#eaf0ff;
-  --green:#16a34a; --green-soft:#e8f7ee; --red:#e11d48; --red-soft:#fdebef;
-  --amber:#d97706; --amber-soft:#fff4e0;
-  --radius:18px; --shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px rgba(15,23,42,.05);
-}
-body.dark{
-  --bg:#0f1115; --card:#1a1d24; --text:#eef1f6; --muted:#8b93a3; --line:#2a2f3a;
-  --accent-soft:#1f2a47; --green-soft:#12301f; --red-soft:#3a1620; --amber-soft:#3a2a10;
-  --shadow:none;
-}
+:root{--ink:#17131f;--a:#5d8df5;--b:#b9d2ff;--tile:rgba(255,255,255,.55);--sheet:#eef4ff;--m:#33476f;--bar:#2f62d9;--line:#cddcf6;--sel:#d5e3ff;
+  --btn:#17131f;--btnt:#fff;--nav:#fff;--field:#fff;--warn:#fff0cf;--warnt:#17131f;--warnm:#6a4a08;--pos:#0a6b45;--neg:#b3261e;--shadow:0 6px 20px rgba(23,19,31,.14)}
+body.dark{--ink:#fff;--a:#24386b;--b:#10131f;--tile:rgba(255,255,255,.1);--sheet:#191c28;--m:#a9b3cc;--bar:#7ea6ff;--line:#2c3142;--sel:#34406a;
+  --btn:#fff;--btnt:#141726;--nav:#262a3a;--field:#232737;--warn:#ffd88f;--warnt:#141726;color-scheme:dark;--warnm:#5e4510;--pos:#4ade9b;--neg:#ff8a80;--shadow:0 6px 20px rgba(0,0,0,.4)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);
-  font:15px/1.4 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-button,input,textarea,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
-.wrap{max-width:560px;margin:0 auto;padding:16px 16px 110px}
-
-/* header */
-.top{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
-.logo{width:44px;height:44px;border-radius:14px;background:var(--accent-soft);color:var(--accent);
-  display:grid;place-items:center;font-size:22px;font-weight:700}
-.top h1{margin:0;font-size:22px;letter-spacing:-.3px}
-.top p{margin:0;color:var(--muted);font-size:13px}
-.top .sp{flex:1}
-.iconbtn{width:40px;height:40px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);
-  display:grid;place-items:center;font-size:20px;color:var(--muted)}
-
-/* summary */
-.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.box{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
-.box .lbl{font-size:12.5px;color:var(--muted);font-weight:600}
-.box .val{font-size:21px;font-weight:750;margin-top:6px;letter-spacing:-.3px;word-break:break-word}
-.box .val small{font-size:13px;font-weight:600;color:var(--muted)}
-.box .sub{font-size:12.5px;margin-top:2px;font-weight:600}
-.box.in .val{color:var(--green)} .box.out .val{color:var(--red)}
-.box.wide{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.pill{padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:700}
-.pill.ok{background:var(--green-soft);color:var(--green)}
-.pill.bad{background:var(--red-soft);color:var(--red)}
-
-/* search & filters */
-.search{margin:18px 0 10px;position:relative}
-.search input{width:100%;padding:12px 14px 12px 40px;border-radius:14px;border:1px solid var(--line);
-  background:var(--card);outline:none}
-.search input:focus{border-color:var(--accent)}
-.search span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chip{white-space:nowrap;padding:8px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);
-  font-size:13.5px;font-weight:600;color:var(--muted)}
-.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
-
-/* list */
-.list{margin-top:12px;display:flex;flex-direction:column;gap:10px}
-.item{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);
-  display:flex;gap:12px;text-align:left;width:100%}
-.item:active{transform:scale(.99)}
-.ava{flex:0 0 42px;height:42px;border-radius:13px;display:grid;place-items:center;font-weight:750;font-size:17px}
-.ava.in{background:var(--green-soft);color:var(--green)} .ava.out{background:var(--red-soft);color:var(--red)}
-.item .mid{flex:1;min-width:0}
-.item .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.item .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item .amt{font-weight:750;white-space:nowrap}
-.item .amt.in{color:var(--green)} .item .amt.out{color:var(--red)} .item .amt.done{color:var(--muted);text-decoration:line-through}
-.item .meta{font-size:12.5px;color:var(--muted);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.tag{padding:2px 7px;border-radius:7px;font-weight:650;font-size:11.5px}
-.tag.in{background:var(--green-soft);color:var(--green)} .tag.out{background:var(--red-soft);color:var(--red)}
-.tag.late{background:var(--red-soft);color:var(--red)} .tag.soon{background:var(--amber-soft);color:var(--amber)}
-.tag.done{background:var(--line);color:var(--muted)}
-.note{font-size:12.5px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar{height:5px;border-radius:5px;background:var(--line);margin-top:8px;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:5px;background:var(--accent)}
-.empty{text-align:center;padding:44px 20px;color:var(--muted)}
-.empty b{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
-.empty .big{font-size:42px;margin-bottom:8px}
-
-/* fab */
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));
-  background:var(--accent);color:#fff;font-weight:700;padding:15px 26px;border-radius:16px;
-  box-shadow:0 8px 24px rgba(51,102,255,.35);font-size:16px;z-index:5}
-
-/* sheets */
-.ov{position:fixed;inset:0;background:rgba(10,14,25,.45);opacity:0;pointer-events:none;transition:.2s;z-index:10}
-.ov.show{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--card);
-  border-radius:22px 22px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));
-  transform:translateY(105%);transition:transform .25s ease;z-index:11;max-width:560px;margin:0 auto}
-.sheet.show{transform:none}
-.grab{width:38px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 12px}
-.sheet h2{margin:0 0 14px;font-size:19px}
-.f{margin-bottom:12px}
-.f label{display:block;font-size:12.5px;font-weight:650;color:var(--muted);margin-bottom:6px}
-.f input,.f textarea,.f select{width:100%;padding:12px 13px;border-radius:13px;border:1px solid var(--line);
-  background:var(--bg);outline:none;-webkit-appearance:none;appearance:none}
-.f input:focus,.f textarea:focus{border-color:var(--accent)}
-.f textarea{resize:none;min-height:70px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1px solid var(--line);
-  border-radius:13px;padding:4px;gap:4px}
-.seg button{padding:10px 6px;border-radius:10px;font-weight:650;font-size:14px;color:var(--muted)}
-.seg button.on.in{background:var(--green);color:#fff}
-.seg button.on.out{background:var(--red);color:#fff}
-.seg button.on.cur{background:var(--accent);color:#fff}
-.amtrow{display:grid;grid-template-columns:1fr 104px;gap:10px}
-.btn{width:100%;padding:14px;border-radius:14px;font-weight:700;font-size:15.5px}
-.btn.pri{background:var(--accent);color:#fff}
-.btn.sec{background:var(--accent-soft);color:var(--accent)}
-.btn.ghost{background:var(--bg);color:var(--text)}
-.btn.danger{background:var(--red-soft);color:var(--red)}
-.btns{display:grid;gap:8px;margin-top:6px}
-.hint{font-size:12px;color:var(--muted);margin-top:5px}
-
-/* detail */
-.dhead{display:flex;gap:12px;align-items:center;margin-bottom:12px}
-.dhead .ava{flex-basis:50px;height:50px;font-size:20px}
-.dhead h2{margin:0}
-.dbig{background:var(--bg);border-radius:16px;padding:14px;margin-bottom:12px}
-.dbig .rem{font-size:26px;font-weight:800;letter-spacing:-.4px}
-.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:13.5px;margin-top:10px}
-.kv div span{display:block;color:var(--muted);font-size:12px}
-.dnote{background:var(--amber-soft);border-radius:14px;padding:12px;font-size:14px;margin-bottom:12px;white-space:pre-wrap;word-break:break-word}
-.dnote b{display:block;font-size:12px;color:var(--amber);margin-bottom:3px}
-.sec-t{font-weight:700;margin:16px 0 8px;display:flex;justify-content:space-between;align-items:center}
-.pay{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
-.pay:last-child{border-bottom:0}
-.pay .pn{font-size:12.5px;color:var(--muted);word-break:break-word}
-.pay .pa{font-weight:700;white-space:nowrap}
-.pay .x{color:var(--red);font-size:12.5px;font-weight:650;margin-top:2px}
-.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-150%);background:#0f172a;color:#fff;
-  padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;transition:.25s;z-index:20;max-width:90%}
-.toast.show{transform:translate(-50%,0)}
+html,body{margin:0;overflow-x:clip}
+html{background:var(--sheet)}
+body{color:var(--ink);background:var(--sheet);font:14.5px/1.3 Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
+:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+b{font-weight:600}h1,h2{margin:0}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px}.m{color:var(--m);font-size:12.5px}.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+/* page */
+#app{max-width:560px;margin:0 auto;min-height:var(--vh,100vh);display:flex;flex-direction:column;gap:8px;padding:calc(10px + var(--top,0px)) 12px 0;background:linear-gradient(var(--a),var(--b) 520px,var(--sheet) 900px)}
+.o{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--tile);font-weight:600;font-size:14px}
+.pill{height:44px;border-radius:22px;padding:0 16px;display:flex;align-items:center;gap:8px;background:var(--tile);font-weight:600}
+.bal{text-align:center;padding:6px 0 4px}.bal .n{font-size:36px;font-weight:700;letter-spacing:-.035em;line-height:1.2;white-space:nowrap}.bal .n span{opacity:.62;font-size:.66em}.bal h1{font-size:25px;letter-spacing:-.02em;margin:6px 0}
+.act{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.act.two{grid-template-columns:1fr 1fr}.act button{height:66px;border-radius:26px;background:var(--btn);color:var(--btnt);display:grid;place-items:center;align-content:center;gap:5px;font-weight:500;text-align:center}.act button:active,.btn:active{transform:scale(.98)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.t{background:var(--tile);border-radius:22px;padding:11px 14px;min-width:0;display:block;width:100%}.g .t:last-child:nth-child(odd){grid-column:span 2}
+.t .h{display:flex;align-items:center;gap:7px;font-size:13.5px}.t .h svg{width:17px;height:17px}.v{font-size:20px;font-weight:650;letter-spacing:-.025em;margin:5px 0 1px;white-space:nowrap}
+.w{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 8px 8px 14px;background:var(--warn);color:var(--warnt);border-radius:22px}.w .m{color:var(--warnm)}.w>span:first-child{min-width:0}.w .k{background:#17131f;color:#fff;border-radius:16px;padding:0 15px;height:44px;font-weight:500;font-size:13.5px;flex:none}
+.sh{flex:1;background:var(--sheet);margin:2px -12px 0;border-radius:26px 26px 0 0;padding:14px 18px calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.bar{flex:none;height:8px;border-radius:9px;background:var(--line);margin:8px 0 7px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--bar)}
+.li{flex:1 0 auto;width:100%;min-height:48px;max-height:96px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0}.sh>.li:first-child,.box>.li:first-child{border-top:0}.li>span{min-width:0}.li>b,.li>span.e{white-space:nowrap;text-align:right;flex:none}
+.li small{display:block;font-size:12.5px;color:var(--m)}.li .nm{display:block}.go{justify-content:flex-start;gap:13px}.go .c{width:42px;height:42px;border-radius:50%;background:var(--sel);display:grid;place-items:center;flex:none}
+.sec{padding:12px 0 6px;font-size:15px;font-weight:600}
+.tb{position:fixed;z-index:5;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:536px;bottom:calc(12px + env(safe-area-inset-bottom));height:62px;border-radius:31px;background:var(--nav);box-shadow:var(--shadow);display:grid;grid-template-columns:repeat(4,1fr);padding:5px}.tb button{border-radius:26px;display:grid;place-items:center;align-content:center;gap:3px;font-size:11.5px}.tb .on{background:var(--sel);font-weight:600}
+/* debts and lists */
+.q{width:100%;height:46px;border-radius:23px;border:0;background:var(--tile);padding:0 18px;outline-offset:-2px}.q::placeholder,.f input::placeholder,.f textarea::placeholder{color:var(--m);opacity:.8}
+.ch{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}.ch::-webkit-scrollbar{display:none}.chip{white-space:nowrap;height:44px;padding:0 15px;border-radius:22px;background:var(--tile);font-weight:500;font-size:13.5px;flex:none}.chip.on{background:var(--btn);color:var(--btnt)}
+.box{border-radius:20px;background:var(--field);padding:2px 14px;margin-bottom:10px}.li.x{min-height:60px;max-height:none;flex:none}
+.tag{display:inline-block;padding:2px 8px;border-radius:8px;font-weight:600;font-size:12px;background:var(--sel)}.tag.late{background:var(--warn);color:var(--warnm)}
+.empty{text-align:center;color:var(--m);padding:30px 16px;margin:auto}.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+/* sheet */
+.ov{position:fixed;inset:0;background:rgba(10,14,25,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}.ov.show{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;overscroll-behavior:contain;background:var(--sheet);border-radius:26px 26px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .22s ease,visibility .22s;z-index:11;max-width:560px;margin:0 auto}#sheet.show{transform:none;visibility:visible}
+#sheet h2{font-size:20px;letter-spacing:-.02em;margin-bottom:14px;overflow-wrap:anywhere}
+.f{margin-bottom:12px}.f label,.f .lb{display:block;font-size:13px;font-weight:500;color:var(--m);margin-bottom:6px}.f input,.f textarea{width:100%;min-height:48px;padding:11px 14px;border-radius:16px;border:1px solid var(--line);background:var(--field);font-size:16px;-webkit-appearance:none;appearance:none}.f input.big{font-size:26px;font-weight:650;height:60px}.f textarea{resize:none;min-height:64px}
+.opt{display:flex;flex-wrap:wrap;gap:6px}.opt button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--field);border:1px solid var(--line);font-weight:500;font-size:14px}.opt .on{background:var(--btn);border-color:var(--btn);color:var(--btnt)}
+.hint{font-size:13px;color:var(--m);margin:0 2px 12px;line-height:1.4}.btn{display:block;width:100%;min-height:50px;border-radius:25px;font-weight:600;font-size:15.5px;text-align:center;background:var(--sel);margin-top:8px}.btn.p{background:var(--btn);color:var(--btnt)}.btn.d{background:none;color:var(--neg)}.btn[disabled]{opacity:.5}
+.big{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.2;overflow-wrap:anywhere}.note{background:var(--field);border-radius:16px;padding:12px 14px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;top:calc(14px + var(--top,0px));transform:translate(-50%,-250%);background:#17131f;color:#fff;border:1px solid #444;padding:11px 18px;border-radius:22px;font-size:14px;font-weight:500;transition:transform .25s;z-index:20;width:max-content;max-width:90%;text-align:center}.toast.show{transform:translate(-50%,0)}
+body.hide .num{filter:blur(8px);user-select:none}
+@media (max-height:700px){.act button{height:48px;display:flex;justify-content:center;align-items:center;border-radius:24px}.bal .n{font-size:32px}.t{padding-block:8px}#app{gap:6px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <div class="logo">⇄</div>
-    <div><h1>Qarzlarim</h1><p>Qarzlar va to‘lovlar hisobi</p></div>
-    <div class="sp"></div>
-    <button class="iconbtn" id="menuBtn" aria-label="Menyu">⋯</button>
-  </div>
-
-  <div class="sum">
-    <div class="box in"><div class="lbl">Menga qaytarishlari kerak</div><div class="val" id="sIn">0</div><div class="sub" id="sInUsd"></div></div>
-    <div class="box out"><div class="lbl">Men qaytarishim kerak</div><div class="val" id="sOut">0</div><div class="sub" id="sOutUsd"></div></div>
-    <div class="box wide"><div><div class="lbl">Muddati o‘tgan qarzlar</div><div class="val" id="sLate">0 ta</div></div><span class="pill ok" id="sLatePill">Hammasi joyida</span></div>
-  </div>
-
-  <div class="search"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><input id="q" placeholder="Ism yoki izoh bo‘yicha qidirish"></div>
-  <div class="chips" id="chips"></div>
-  <div class="list" id="list"></div>
-</div>
-
-<button class="fab" id="addBtn">＋ Qarz qo‘shish</button>
-
+<main id="app"></main>
+<nav class="tb" id="tabs"></nav>
 <div class="ov" id="ov"></div>
-
-<!-- add / edit -->
-<div class="sheet" id="shForm">
-  <div class="grab"></div>
-  <h2 id="formTitle">Yangi qarz</h2>
-  <div class="f"><label>Kim kimga qarzdor?</label>
-    <div class="seg" id="segDir">
-      <button data-v="in" class="in">Menga qarzdor</button>
-      <button data-v="out" class="out">Men qarzdorman</button>
-    </div>
-    <div class="hint" id="dirHint"></div>
-  </div>
-  <div class="f"><label>Ism</label><input id="fName" maxlength="60" placeholder="Masalan: Akmal"></div>
-  <div class="f"><label>Summa</label>
-    <div class="amtrow"><input id="fAmt" inputmode="decimal" placeholder="0">
-      <div class="seg" id="segCur"><button data-v="UZS" class="cur">so‘m</button><button data-v="USD" class="cur">$</button></div>
-    </div>
-  </div>
-  <div class="two">
-    <div class="f"><label>Berilgan sana</label><input id="fDate" type="date"></div>
-    <div class="f"><label>Qaytarish muddati</label><input id="fDue" type="date"></div>
-  </div>
-  <div class="f"><label>Izoh</label><textarea id="fNote" maxlength="500" placeholder="Nima uchun, qanday kelishildi, telefon raqami…"></textarea></div>
-  <div class="btns">
-    <button class="btn pri" id="saveBtn">Saqlash</button>
-    <button class="btn ghost" data-close>Bekor qilish</button>
-  </div>
-</div>
-
-<!-- detail -->
-<div class="sheet" id="shView"><div class="grab"></div><div id="viewBody"></div></div>
-
-<!-- payment -->
-<div class="sheet" id="shPay">
-  <div class="grab"></div>
-  <h2>To‘lov qo‘shish</h2>
-  <div class="f"><label>Summa</label><input id="pAmt" inputmode="decimal" placeholder="0"><div class="hint" id="pHint"></div></div>
-  <div class="f"><label>Sana</label><input id="pDate" type="date"></div>
-  <div class="f"><label>Izoh</label><textarea id="pNote" maxlength="200" placeholder="Masalan: naqd, kartaga o‘tkazdi…"></textarea></div>
-  <div class="btns">
-    <button class="btn pri" id="paySave">Saqlash</button>
-    <button class="btn sec" id="payAll">Qolganini to‘liq yopish</button>
-    <button class="btn ghost" data-close>Bekor qilish</button>
-  </div>
-</div>
-
-<!-- menu -->
-<div class="sheet" id="shMenu">
-  <div class="grab"></div>
-  <h2>Zaxira nusxa</h2>
-  <p class="hint" style="font-size:13.5px;margin:-6px 0 14px">Yozuvlar Telegram hisobingizda saqlanadi, telefon almashsa ham yo‘qolmaydi. Xohlasangiz qo‘shimcha nusxa ham oling.</p>
-  <div class="btns">
-    <button class="btn sec" id="expBtn">Nusxani ko‘chirib olish</button>
-    <button class="btn ghost" id="impOpen">Nusxadan tiklash</button>
-  </div>
-  <p class="hint" id="myId" style="margin-top:14px"></p>
-  <div id="impBox" style="display:none;margin-top:12px">
-    <div class="f"><label>Saqlangan nusxa matnini shu yerga qo‘ying</label><textarea id="impText" style="min-height:110px"></textarea></div>
-    <button class="btn pri" id="impBtn">Tiklash</button>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
+<section id="sheet" role="dialog" aria-modal="true"></section>
+<div class="toast" id="toast" role="status"></div>
 <script>
+/* ===== 1 access ===== */
 const tg = window.Telegram && Telegram.WebApp;
-/* Private app: only these Telegram user IDs may open it. Empty = not locked yet. */
+/* Private app: only these Telegram user IDs may open it. The data itself is safe without this check: CloudStorage belongs to the signed-in user. */
 const OWNER_IDS = [942240979];
-const ME = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
-const LOCKED = OWNER_IDS.length > 0 && !OWNER_IDS.includes(ME);
-try { if (!(tg && tg.initData) && localStorage.getItem('l1theme') === 'dark') document.body.classList.add('dark'); } catch (e) {}   // NEXT EH.2: outside Telegram follow the site choice
-if (tg) { tg.ready(); tg.expand(); if (tg.colorScheme === 'dark') document.body.classList.add('dark');
-  tg.onEvent && tg.onEvent('themeChanged', () => document.body.classList.toggle('dark', tg.colorScheme === 'dark')); }
-const haptic = t => { try { tg && tg.HapticFeedback && (t === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred('light')); } catch (e) {} };
+const USER = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+if (!OWNER_IDS.includes(USER.id)) {
+  document.body.innerHTML = '<div class="empty" style="padding-top:30vh"><b>Bu shaxsiy bot</b>Bu ilova faqat egasi uchun.</div>';
+  throw new Error('locked');
+}
 
-/* ---------- storage: Telegram CloudStorage (one key per debt), localStorage fallback ---------- */
-const cloud = tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9') ? tg.CloudStorage : null;
-const cs = (m, ...a) => new Promise((res, rej) => cloud[m](...a, (err, v) => err ? rej(err) : res(v)));
-const LS = 'qarzlarim_v1';
-const store = {
-  async all() {
-    if (!cloud) { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch (e) { return []; } }
-    const keys = (await cs('getKeys')).filter(k => k.startsWith('d_'));
-    const out = [];
-    for (let i = 0; i < keys.length; i += 50) {
-      const vals = await cs('getItems', keys.slice(i, i + 50));
-      for (const k in vals) { try { vals[k] && out.push(JSON.parse(vals[k])); } catch (e) {} }
+/* ===== 2 helpers ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const today = () => {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const plain = s => (/^\d{1,3}([.,]\d{3}){2,}$/.test(s) ? s.replace(/[.,]/g, '') : s); // 1.500.000 = thousands
+const num = s => {
+  const v = parseFloat(plain(String(s ?? '').replace(/\s/g, '')).replace(',', '.'));
+  return isFinite(v) ? v : 0;
+};
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const fmtN = (n, cur) =>
+  (cur === 'USD' ? r2(n) : Math.round(n)).toLocaleString('ru-RU', { maximumFractionDigits: 2 }).replace(/,/g, '.').replace('-', '−');
+const money = (n, cur) => fmtN(n, cur) + (cur === 'USD' ? ' $' : ' so‘m');
+const short = (n, cur) =>
+  Math.abs(n) >= 1e9 ? (Math.trunc(n / 1e7) / 100 + '').replace('.', ',') + ' mlrd' : cur === 'USD' ? money(n, cur) : fmtN(n, cur);
+const num1 = h => `<span class="num">${h}</span>`;
+const signed = (n, cur) => (n > 0 ? '+' : '') + money(n, cur);
+const MON = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
+const isDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(new Date(s));
+const dshow = s => {
+  if (!isDate(s)) return 'yo‘q';
+  const [y, m, d] = s.split('-');
+  return +d + '-' + MON[m - 1].toLowerCase() + (y === today().slice(0, 4) ? '' : ' ' + y);
+};
+const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+const dayName = s => {
+  const n = days(s, today());
+  return n === 0 ? 'bugun' : n === 1 ? 'kecha' : dshow(s);
+};
+const addM = (s, k) => {
+  const [y, m, d] = s.split('-').map(Number),
+    t = new Date(Date.UTC(y, m - 1 + k, 1)),
+    last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  t.setUTCDate(Math.min(d, last));
+  return t.toISOString().slice(0, 10);
+};
+const sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
+const haptic = ok => {
+  try {
+    ok ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred('light');
+  } catch (e) {}
+};
+function toast(t) {
+  const el = $('toast');
+  el.textContent = t;
+  el.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+const ask = t => new Promise(r => (tg.showConfirm ? tg.showConfirm(t, r) : r(confirm(t))));
+const P = {
+  home: 'M4 11l8-7 8 7v9H4z',
+  swap: 'M4 8h15l-4-4M20 16H5l4 4',
+  bars: 'M5 20V11M12 20V4M19 20v-6',
+  set: 'M4 7h9M18 7h2M4 17h2M11 17h9M13.2 7a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0M6.2 17a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0',
+  wal: 'M4 7h15v12H4zM4 7l11-3v3M15 13h4',
+  inn: 'M12 4v15M6 13l6 6 6-6',
+  out: 'M12 20V5M6 11l6-6 6 6',
+  card: 'M3 6h18v12H3zM3 10h18',
+  safe: 'M4 10l8-6 8 6M6 10v8M12 10v8M18 10v8M4 20h16',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+  chart: 'M4 18l5-6 4 3 7-9M15 6h5v5',
+  tag: 'M4 4h8l8 8-8 8-8-8zM8 8h.01',
+  copy: 'M8 8h12v12H8zM4 16V4h12'
+};
+const S = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
+
+/* ===== 3 storage ===== */
+const LIMIT = 3900,
+  REC_LIMIT = 4000,
+  KEYS_MAX = 1000,
+  WAIT = 15000,
+  DOUBT = 75000,
+  TRIES = 4;
+const DB = { d: [], w: [], k: [], s: [], b: [], c: [], ops: [] }; // records by key prefix + all live movements
+let latest = new Map(),
+  chunkKeys = new Set(),
+  closed = new Set(),
+  badKeys = [],
+  keyCount = 0,
+  loaded = false,
+  loadedAt = 0,
+  writes = 0;
+/* key -> start time of a write that has no answer yet: it may still land later, also after the app was closed */
+const DOUBT_LS = 'qarz_wait',
+  doubt = (() => {
+    try {
+      return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(DOUBT_LS)) || {}).filter(x => typeof x[1] === 'number'));
+    } catch (e) {
+      return {};
     }
-    return out;
+  })();
+const setDoubt = (key, on) => {
+  if (on) doubt[key] = Date.now();
+  else delete doubt[key];
+  try {
+    localStorage.setItem(DOUBT_LS, JSON.stringify(doubt));
+  } catch (e) {}
+};
+/* two windows of the app on one device write one after the other */
+const oneByOne = fn => (navigator.locks ? navigator.locks.request('qarz', fn) : fn());
+const DEVICE = (() => {
+  const make = () => Math.random().toString(36).slice(2, 8).padEnd(6, '0');
+  try {
+    let d = localStorage.getItem('qarz_dev');
+    if (!/^[a-z0-9]{6}$/.test(d || '')) localStorage.setItem('qarz_dev', (d = make()));
+    return d;
+  } catch (e) {
+    return make();
+  }
+})();
+const bytes = x => new TextEncoder().encode(x).length; // chunks are measured in bytes: right whether Telegram counts bytes or characters
+const cs = (m, ...a) =>
+  new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error('timeout')), WAIT);
+    if (m === 'setItem') setDoubt(a[0], true);
+    try {
+      tg.CloudStorage[m](...a, (err, v) => {
+        clearTimeout(t);
+        if (m === 'setItem') setDoubt(a[0], false);
+        err ? rej(new Error(String(err))) : res(v);
+      });
+    } catch (e) {
+      clearTimeout(t);
+      rej(e);
+    }
+  });
+
+/* Every record from the cloud or a backup passes here: known fields only, right types. null = unusable. */
+const okId = x => typeof x === 'string' && /^[\w-]{1,40}$/.test(x),
+  okCur = x => x === 'UZS' || x === 'USD';
+const numIn = (x, min, max = 1e15) => {
+  const n = typeof x === 'string' && x.trim() ? num(x) : x;
+  return typeof n === 'number' && isFinite(n) && n >= min && n <= max ? n : null;
+};
+const text = (x, max) => (typeof x === 'string' || typeof x === 'number' ? String(x).slice(0, max) : '');
+const clean = o => {
+  for (const k in o) if (o[k] === '' || o[k] == null) delete o[k];
+  return o;
+};
+const wallet = x => ({ w: okId(x.w) ? x.w : '', wa: okId(x.w) ? numIn(x.wa, 0) : null });
+const base = x => ({ id: x.id, name: text(x.name, 60).trim(), created: numIn(x.created, 0) || 0, off: x.off ? 1 : '' });
+const NORM = {
+  d(x) {
+    const amount = numIn(x.amount, 1e-9),
+      name = text(x.name, 60).trim(),
+      list = x.pays == null ? [] : x.pays;
+    if (!name || !amount || !okCur(x.cur) || !['in', 'out'].includes(x.dir) || !Array.isArray(list)) return null;
+    const pays = list.map((p, i) => {
+      const a = p && numIn(p.amount, 0);
+      return a == null
+        ? null
+        : { ...clean(wallet(p)), id: okId(p.id) ? p.id : 'p' + i, amount: a, date: isDate(p.date) ? p.date : '', note: text(p.note, 500) };
+    });
+    if (pays.includes(null)) return null;
+    return {
+      ...clean(wallet(x)),
+      id: x.id,
+      created: numIn(x.created, 0) || 0,
+      name,
+      amount,
+      cur: x.cur,
+      dir: x.dir,
+      date: isDate(x.date) ? x.date : '',
+      due: isDate(x.due) ? x.due : '',
+      note: text(x.note, 500),
+      pays
+    };
   },
-  async put(d) {
-    if (!cloud) return localStorage.setItem(LS, JSON.stringify(debts));
-    const s = JSON.stringify(d);
-    if (s.length > 4000) throw new Error('too_big');
-    await cs('setItem', 'd_' + d.id, s);
+  w(x) {
+    const start = numIn(x.start ?? 0, -1e15),
+      o = base(x);
+    return o.name && okCur(x.cur) && start != null ? clean({ ...o, cur: x.cur, start }) : null;
   },
-  async del(id) {
-    if (!cloud) return localStorage.setItem(LS, JSON.stringify(debts));
-    await cs('removeItem', 'd_' + id);
+  k(x) {
+    const o = base(x),
+      sum = numIn(x.sum, 1e-9),
+      n = numIn(x.n, 1, 480),
+      rate = numIn(x.rate ?? 0, 0, 200);
+    return o.name && okCur(x.cur) && sum && n && rate != null && isDate(x.first)
+      ? clean({ ...o, cur: x.cur, sum, n: Math.round(n), rate, first: x.first, kind: x.kind === 'd' ? 'd' : 'a', pm: numIn(x.pm, 1e-9) })
+      : null;
+  },
+  s(x) {
+    const o = base(x),
+      start = numIn(x.start ?? 0, -1e15);
+    return o.name && okCur(x.cur) && start != null
+      ? clean({ ...o, cur: x.cur, start, rate: numIn(x.rate, 1e-9, 1000), end: isDate(x.end) ? x.end : '' })
+      : null;
+  },
+  b(x) {
+    const o = base(x);
+    return o.name ? clean({ ...o, cent: x.cent ? 1 : '' }) : null;
+  },
+  c(x) {
+    const o = base(x);
+    return o.name && ['e', 'i'].includes(x.kind)
+      ? clean({
+          ...o,
+          kind: x.kind,
+          subs: (Array.isArray(x.subs) ? x.subs : [])
+            .filter(s => s && okId(s.id) && text(s.name, 60))
+            .map(s => ({ id: s.id, name: text(s.name, 60) }))
+        })
+      : null;
+  },
+  op(x) {
+    if (!x || !okId(x.id)) return null;
+    const v = numIn(x.v ?? 0, 0) || 0;
+    if (x.x) return { id: x.id, x: 1, v };
+    const a = numIn(x.a, 0),
+      linked = ['c', 'sp', 's+', 's-', 'b+', 'b-', 'bb'].includes(x.t);
+    if (
+      a == null ||
+      !okCur(x.u) ||
+      !isDate(x.d) ||
+      !(linked ? okId(x.r) : ['e', 'i', 'x'].includes(x.t)) ||
+      (x.t === 'x' && !(okId(x.w) && okId(x.w2)))
+    )
+      return null;
+    return clean({
+      id: x.id,
+      k: numIn(x.k, 0) || 0,
+      t: x.t,
+      d: x.d,
+      a,
+      u: x.u,
+      ...wallet(x),
+      w2: x.t === 'x' ? x.w2 : '',
+      c: okId(x.c) ? x.c : '',
+      s: okId(x.s) ? x.s : '',
+      r: linked ? x.r : '',
+      m: ['term', 'pay'].includes(x.m) ? x.m : '',
+      q: x.q ? 1 : '',
+      o: x.o ? 1 : '',
+      n: text(x.n, 500),
+      v
+    });
+  }
+};
+function mergeOps(list, into = latest) {
+  for (const o of list) {
+    const old = into.get(o.id);
+    if (!old || o.v >= old.v) into.set(o.id, o);
+  }
+  return into;
+}
+const showOps = () => {
+  DB.ops = [...latest.values()].filter(o => !o.x);
+};
+async function loadAll() {
+  if (!(tg.CloudStorage && tg.isVersionAtLeast('6.9'))) throw new Error('old_telegram');
+  const mark = writes,
+    keys = await cs('getKeys'),
+    next = { d: [], w: [], k: [], s: [], b: [], c: [] },
+    ops = new Map(),
+    ch = new Set(),
+    bad = [];
+  for (let i = 0; i < keys.length; i += 50) {
+    const part = keys.slice(i, i + 50),
+      vals = await cs('getItems', part);
+    for (const key of part) {
+      const p = key[0];
+      if (key[1] !== '_' || !(p in next || p === 't')) continue;
+      try {
+        const x = JSON.parse(vals[key]);
+        if (p === 't') {
+          const l = x.map(NORM.op);
+          mergeOps(l.filter(Boolean), ops);
+          if (l.includes(null)) bad.push(key);
+          ch.add(key);
+        } else {
+          const o = okId(x.id) && NORM[p](x);
+          if (!o) throw 0;
+          next[p].push(o);
+        }
+      } catch (e) {
+        bad.push(key);
+      }
+    }
+  }
+  if (mark !== writes) return false; // something was saved meanwhile: this answer is already old
+  Object.assign(DB, next);
+  latest = ops;
+  showOps();
+  chunkKeys = ch;
+  badKeys = bad;
+  keyCount = keys.length;
+  loaded = true;
+  loadedAt = Date.now();
+  for (const key in doubt) {
+    if (key[0] === 't') closed.add(key);
+    else if (Date.now() - doubt[key] > DOUBT) setDoubt(key, false);
+  }
+  return true;
+}
+const FAILS = {
+  too_big: 'Bu yozuv juda katta: izohni qisqartiring',
+  full: 'Telegram xotirasi to‘ldi. Sozlamalardan nusxa oling',
+  timeout: 'Telegram javob bermadi, saqlangani noma’lum. Shu oynada “Saqlash”ni yana bosing',
+  moved: 'Bu yozuv boshqa qurilmada o‘zgargan. Oynani yopib, yozuvni qayta oching',
+  doubt: 'Oldingi saqlashga javob kelmadi. Bir daqiqadan keyin qayta bosing',
+  gone: 'Bu yozuv boshqa qurilmada o‘chirilgan',
+  changed: 'Bu yozuv boshqa qurilmada o‘zgargan, yangisi yuklandi. Tekshirib, qayta bosing',
+  overpaid: 'Boshqa qurilmada to‘lov yozilgan: jami qarzdan oshib ketadi'
+};
+function fail(e) {
+  const m = String(e && e.message);
+  if (m === 'timeout') {
+    lostAt = Date.now();
+    if (F) F.unsure = true;
+  }
+  toast(FAILS[m] || 'Saqlab bo‘lmadi, internetni tekshiring');
+  return false;
+}
+/* a write counts only after the same text has been read back */
+async function setKey(key, str, isNew) {
+  if (isNew && keyCount >= KEYS_MAX) throw new Error('full');
+  writes++;
+  await cs('setItem', key, str);
+  writes++;
+  for (const pause of [0, 400, 1200]) {
+    if (pause) await new Promise(r => setTimeout(r, pause)); // the new text may need a moment to be readable
+    if ((await cs('getItem', key)) === str) return true;
+  }
+  return false;
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/* what the user changed (old -> next) is put on top of what is in the cloud now; everything else stays as in the cloud */
+function merge3(old, next, now) {
+  const out = {};
+  for (const f of new Set([...Object.keys(now), ...Object.keys(old), ...Object.keys(next)])) {
+    if (f === 'pays') {
+      const o = old.pays || [],
+        n = next.pays || [];
+      out.pays = (now.pays || [])
+        .filter(p => n.some(x => x.id === p.id) || !o.some(x => x.id === p.id))
+        .map(p => {
+          const mine = n.find(x => x.id === p.id);
+          return mine &&
+            !same(
+              mine,
+              o.find(x => x.id === p.id)
+            )
+            ? mine
+            : p;
+        })
+        .concat(n.filter(p => !o.some(x => x.id === p.id) && !(now.pays || []).some(x => x.id === p.id)));
+    } else {
+      const v = same(next[f], old[f]) ? now[f] : next[f];
+      if (v !== undefined) out[f] = v;
+    }
+  }
+  return out;
+}
+/* one record. old = the record the form was opened with; force = take rec as it is (restore) */
+const put = (p, rec, old = DB[p].find(x => x.id === rec.id), force) => oneByOne(() => putNow(p, rec, old, force));
+async function putNow(p, rec, old, force) {
+  try {
+    if (!loaded) throw new Error('not_loaded');
+    const key = p + '_' + rec.id;
+    const raw = await cs('getItem', key);
+    let now = null;
+    if (raw) {
+      try {
+        const x = JSON.parse(raw),
+          n = NORM[p](x);
+        now = n && { ...x, ...(n.pays ? { pays: n.pays } : {}) };
+      } catch (e) {}
+    }
+    if (raw && !now && !force) throw new Error('changed');
+    if (old && !raw && !force) {
+      DB[p] = DB[p].filter(x => x.id !== rec.id);
+      throw new Error('gone');
+    }
+    let out = now && !force ? merge3(old || {}, rec, now) : rec;
+    if (doubt[key]) {
+      if (Date.now() - doubt[key] < DOUBT && !same(now, out)) throw new Error('doubt');
+      setDoubt(key, false);
+    }
+    const over = d => (d ? Math.max(0, r2(paid(d) - d.amount)) : 0);
+    if (p === 'd' && !force && over(out) > over(now)) {
+      const n = now && NORM.d(now);
+      if (n) DB.d = DB.d.map(x => (x.id === n.id ? n : x));
+      throw new Error('overpaid');
+    }
+    const str = JSON.stringify(out);
+    if (str.length > REC_LIMIT) throw new Error('too_big');
+    if (!(await setKey(key, str, !raw))) throw new Error('verify');
+    const o = NORM[p](out),
+      i = DB[p].findIndex(x => x.id === rec.id);
+    if (!raw) keyCount++;
+    i < 0 ? DB[p].push(o) : (DB[p][i] = o);
+    return true;
+  } catch (e) {
+    return fail(e);
+  }
+}
+const drop = (p, id) => oneByOne(() => dropNow(p, id));
+async function dropNow(p, id) {
+  try {
+    const key = p + '_' + id,
+      raw = await cs('getItem', key);
+    if (raw) {
+      const n = NORM[p](JSON.parse(raw));
+      if (!same(n, rec(p, id))) {
+        if (n) DB[p] = DB[p].map(x => (x.id === id ? n : x));
+        throw new Error('changed');
+      }
+    }
+    writes++;
+    await cs('removeItem', key);
+    writes++;
+    DB[p] = DB[p].filter(x => x.id !== id);
+    keyCount--;
+    return true;
+  } catch (e) {
+    return fail(e);
+  }
+}
+/* movements: new, edited and deleted ones are all added to this device's own open chunk */
+function ownChunk() {
+  const mine = 't_' + DEVICE + '_',
+    nums = [...chunkKeys, ...closed, ...badKeys].filter(k => k.startsWith(mine)).map(k => +k.slice(mine.length) || 0),
+    last = Math.max(0, ...nums),
+    name = n => mine + String(n).padStart(4, '0');
+  return last && !closed.has(name(last)) && !badKeys.includes(name(last)) ? name(last) : name(last + 1);
+}
+const sent = new Map(); // id -> last version written by this window
+/* from = the movement as it was when its form was opened: an edit or deletion is refused when the cloud holds a newer one */
+const putOps = (list, del = [], from) => oneByOne(() => putOpsNow(list, del, from));
+async function putOpsNow(list, del, from) {
+  try {
+    if (!loaded) throw new Error('not_loaded');
+    if (from) {
+      await loadAll();
+      const now = latest.get(from.id);
+      if (!now || (now.x && sent.get(from.id) !== now.v)) throw new Error('gone');
+      if (now.v !== (from.v || 0) && sent.get(from.id) !== now.v) throw new Error('moved');
+    }
+    const stamp = id => Math.max(Date.now(), ((latest.get(id) || {}).v || 0) + 1);
+    let wait = list.map(o => ({ ...o, v: stamp(o.id) })).concat(del.map(id => ({ id, x: 1, v: stamp(id) }))),
+      tries = 0;
+    wait.forEach(o => sent.set(o.id, o.v));
+    while (wait.length) {
+      const key = ownChunk(),
+        raw = await cs('getItem', key);
+      if (!raw && chunkKeys.has(key)) throw new Error('read'); // it existed: an empty answer is a fault
+      let cur = [];
+      if (raw) {
+        try {
+          cur = JSON.parse(raw);
+          if (!Array.isArray(cur)) throw 0;
+        } catch (e) {
+          closed.add(key);
+          continue;
+        }
+      }
+      let n = 0;
+      while (n < wait.length) {
+        const next = cur.filter(x => x.id !== wait[n].id).concat(wait[n]);
+        if (bytes(JSON.stringify(next)) > LIMIT) break;
+        cur = next;
+        n++;
+      }
+      if (!n) {
+        if (!raw) throw new Error('too_big');
+        closed.add(key);
+        continue;
+      } // full: next number
+      let ok;
+      try {
+        ok = await setKey(key, JSON.stringify(cur), !raw);
+      } catch (e) {
+        if (e.message === 'timeout') closed.add(key);
+        throw e;
+      } // a late write can then only add, never overwrite
+      if (!ok) {
+        if (++tries >= TRIES) throw new Error('verify');
+        continue;
+      }
+      if (!chunkKeys.has(key)) {
+        chunkKeys.add(key);
+        keyCount++;
+      }
+      mergeOps(cur.map(NORM.op).filter(Boolean));
+      showOps();
+      wait = wait.slice(n);
+    }
+    return true;
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/* ===== 4 calculations ===== */
+/* op = {id, k: created ms, t: type, d: date, a: amount, u: currency, w: wallet, wa: amount in the wallet's currency, n: note, r: record id}
+   types: e expense (c category, s sub) · i income · x transfer (w -> w2) · c credit payment (m: early 'term' | 'pay'; q: rest of the same month) · sp deposit interest
+          s+ / s- deposit top-up / withdrawal · b+ / b- broker deposit / withdrawal · bb broker balance as seen in the account (o: opening figure of a new broker)
+   v = version of the op */
+const rec = (p, id) => DB[p].find(x => x.id === id);
+const live = p => DB[p].filter(x => !x.off);
+const opsOf = id => DB.ops.filter(o => o.r === id).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.k - b.k));
+const paid = d => sum(d.pays || [], p => p.amount),
+  rest = d => Math.max(0, r2(d.amount - paid(d))),
+  isDone = d => rest(d) <= 0.0001,
+  isLate = d => !isDone(d) && !!d.due && d.due < today();
+const wa = o => o.wa ?? o.a;
+function walBal(id) {
+  const w = rec('w', id);
+  let n = w.start || 0;
+  for (const o of DB.ops) {
+    if (o.w === id) n += ['i', 's-', 'b-'].includes(o.t) ? wa(o) : o.t === 'x' ? -o.a : o.t === 'bb' || o.t === 'sp' ? 0 : -wa(o);
+    if (o.t === 'x' && o.w2 === id) n += wa(o);
+  }
+  for (const d of DB.d) {
+    const s = d.dir === 'in' ? -1 : 1;
+    const part = x => x.wa ?? (d.cur === w.cur ? x.amount : 0);
+    if (d.w === id) n += s * part(d);
+    for (const p of d.pays) if (p.w === id) n -= s * part(p);
+  }
+  return r2(n);
+}
+const annuity = (R, n, i) => (i ? (R * i) / (1 - Math.pow(1 + i, -n)) : R / n);
+/* credit: k.sum = principal left when added, k.n = months left, k.first = next payment date, kind a = equal, d = decreasing payments. An estimate. */
+function credit(k) {
+  const i = (k.rate || 0) / 1200,
+    eps = k.cur === 'USD' ? 0.01 : 1;
+  let R = k.sum,
+    n = k.n,
+    P = k.pm || annuity(R, n, i),
+    g = R / n,
+    cnt = 0,
+    due = 0,
+    got = 0;
+  for (const o of opsOf(k.id)) {
+    if (o.m) {
+      R -= o.a;
+      if (R > eps) {
+        if (o.m === 'pay') {
+          P = annuity(R, n, i);
+          g = R / n;
+        } else
+          n =
+            k.kind === 'd'
+              ? Math.max(1, Math.ceil(R / g - 1e-6))
+              : R * i < P
+                ? Math.max(1, Math.ceil((i ? -Math.log(1 - (R * i) / P) / Math.log(1 + i) : R / P) - 1e-6))
+                : n;
+      }
+    } else if (o.q && cnt) {
+      R -= o.a;
+      got += o.a;
+    } else {
+      due = n <= 1 ? R * (1 + i) : Math.min(R * (1 + i), k.kind === 'd' ? g + R * i : P);
+      got = o.a;
+      R -= o.a - R * i;
+      cnt++;
+      n = Math.max(1, n - 1);
+    }
+    if (R <= eps) {
+      R = 0;
+      break;
+    }
+  }
+  const plan = [];
+  let q = R,
+    m = n,
+    c = cnt;
+  while (q > eps && plan.length < 600) {
+    const int = q * i,
+      full = q + int,
+      a = m <= 1 ? full : Math.min(full, k.kind === 'd' ? g + int : P);
+    plan.push({ d: addM(k.first, c++), a: r2(a), int });
+    q -= a - int;
+    m--;
+    if (a <= int) break;
+  }
+  return {
+    left: r2(R),
+    done: R === 0,
+    paidMonths: cnt,
+    short: R && got < due * 0.9 ? r2(due - got) : 0,
+    next: plan[0],
+    plan,
+    int: r2(sum(plan, x => x.int))
+  };
+}
+const depBal = s => r2((s.start || 0) + sum(opsOf(s.id), o => (o.t === 's-' ? -o.a : o.a)));
+const depGain = s => (s.rate && s.end && s.end > today() ? (((Math.max(0, depBal(s)) * s.rate) / 100) * days(today(), s.end)) / 365 : 0);
+/* broker: result = balance now + withdrawn - deposited. Balance now = the last entered balance + money moved after it. Without an entered balance the result is unknown, not 0. */
+function broker(b, only = () => true) {
+  let dep = 0,
+    wd = 0,
+    bal = 0,
+    known = false,
+    at = null;
+  for (const o of opsOf(b.id).filter(only)) {
+    if (o.t === 'b+') {
+      dep += o.a;
+      bal += o.a;
+    } else if (o.t === 'b-') {
+      wd += o.a;
+      bal -= o.a;
+    } else {
+      bal = o.a;
+      known = true;
+      at = o.d;
+    }
+  }
+  return { dep: r2(dep), wd: r2(wd), bal: r2(bal), known, at, pl: known ? r2(bal + wd - dep) : null };
+}
+function brokerMonth(b) {
+  const start = today().slice(0, 8) + '01',
+    before = o => o.d < start || !!o.o,
+    now = broker(b),
+    old = broker(b, before),
+    any = opsOf(b.id).some(before);
+  if (!now.known || now.at < start || (any && !old.known)) return null;
+  return r2(now.pl - (any ? old.pl : 0));
+} // opening figures are the start, not this month's result
+function month(ym) {
+  const r = { UZS: { e: 0, i: 0 }, USD: { e: 0, i: 0 } };
+  for (const o of DB.ops)
+    if (o.d.startsWith(ym)) {
+      if (o.t === 'e' || o.t === 'c') r[o.u].e += o.a;
+      else if (o.t === 'i') r[o.u].i += o.a;
+    }
+  return r;
+}
+const CATS = {
+  e: [
+    ['oziq', 'Oziq-ovqat'],
+    ['transport', 'Transport'],
+    ['uy', 'Uy va kommunal'],
+    ['kafe', 'Kafe va tushlik'],
+    ['kiyim', 'Kiyim'],
+    ['salomatlik', 'Salomatlik'],
+    ['bola', 'Bolalar'],
+    ['aloqa', 'Aloqa va internet'],
+    ['ish', 'Ish uchun'],
+    ['sovga', 'Sovg‘a va to‘y'],
+    ['boshqa', 'Boshqa']
+  ],
+  i: [
+    ['oylik', 'Oylik'],
+    ['savdo', 'Savdo'],
+    ['trading', 'Trading foydasi'],
+    ['sovgai', 'Sovg‘a'],
+    ['boshqai', 'Boshqa']
+  ]
+};
+function cats(kind, all) {
+  const own = DB.c.filter(c => c.kind === kind),
+    out = CATS[kind]
+      .map(([id, name]) => own.find(c => c.id === id) || { id, name, kind, subs: [] })
+      .concat(own.filter(c => !CATS[kind].some(x => x[0] === c.id)));
+  return all ? out : out.filter(c => !c.off);
+}
+const CREDIT_CAT = { id: '_kredit', name: 'Kredit to‘lovi', subs: [] };
+const catOf = o => (o.t === 'c' ? CREDIT_CAT : cats(o.t, true).find(c => c.id === o.c) || { id: '?', name: 'Boshqa', subs: [] });
+const subOf = o => {
+  const s = (catOf(o).subs || []).find(x => x.id === o.s);
+  return s ? s.name : '';
+};
+/* every movement of money as one list, newest first */
+function feed() {
+  const out = [];
+  const wn = id => {
+    const w = rec('w', id);
+    return w ? w.name : '';
+  };
+  for (const o of DB.ops) {
+    const R = (o.r && (rec('k', o.r) || rec('s', o.r) || rec('b', o.r))) || { name: 'O‘chirilgan' },
+      it = { d: o.d, k: o.k, a: o.a, u: o.u, act: 'op:' + o.id, sub: [wn(o.w), o.n].filter(Boolean).join(', ') };
+    if (o.t === 'e' || o.t === 'i') {
+      it.name = subOf(o) || catOf(o).name;
+      it.s = o.t === 'i' ? 1 : -1;
+    } else if (o.t === 'c') {
+      it.name = R.name + (o.m ? ': oldindan to‘lov' : ': kredit to‘lovi');
+      it.s = -1;
+    } else if (o.t === 'x') {
+      it.name = wn(o.w) + ' hamyonidan ' + wn(o.w2) + ' hamyoniga';
+      it.sub = o.n || '';
+      it.s = 0;
+    } else {
+      it.name =
+        R.name +
+        ': ' +
+        {
+          's+': 'omonat to‘ldirildi',
+          's-': 'omonatdan yechildi',
+          sp: 'foiz qo‘shildi',
+          'b+': 'depozit',
+          'b-': 'yechib olindi',
+          bb: 'balans yangilandi'
+        }[o.t];
+      it.s = o.t === 'sp' ? 1 : 0;
+    }
+    out.push(it);
+  }
+  for (const d of DB.d) {
+    out.push({
+      d: d.date || new Date(d.created).toISOString().slice(0, 10),
+      k: d.created,
+      a: d.amount,
+      u: d.cur,
+      s: 0,
+      name: d.name,
+      sub: d.dir === 'in' ? 'qarz berdim' : 'qarz oldim',
+      act: 'debt:' + d.id
+    });
+    for (const p of d.pays || [])
+      out.push({
+        d: p.date,
+        k: parseInt(String(p.id).slice(0, 8), 36) || 0,
+        a: p.amount,
+        u: d.cur,
+        s: 0,
+        name: d.name,
+        sub: d.dir === 'in' ? 'menga qaytardi' : 'qaytardim',
+        act: 'debt:' + d.id
+      });
+  }
+  return out.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : b.k - a.k));
+}
+
+/* ===== 5 sheets and forms ===== */
+let stack = [];
+const sheet = $('sheet');
+function draw(keep) {
+  const y = sheet.scrollTop,
+    on = stack.length > 0;
+  if (on) sheet.innerHTML = stack[stack.length - 1]();
+  sheet.classList.toggle('show', on);
+  $('ov').classList.toggle('show', on);
+  sheet.scrollTop = keep ? y : 0;
+  document.body.style.overflow = on ? 'hidden' : '';
+  try {
+    on ? tg.BackButton.show() : tg.BackButton.hide();
+  } catch (e) {}
+}
+const open = fn => {
+  document.activeElement && document.activeElement.blur();
+  stack.push(fn);
+  draw();
+};
+const leave = n => {
+  if (busy) return;
+  const unsure = F && F.unsure;
+  F = null;
+  stack = stack.slice(0, n);
+  draw();
+  if (unsure) refresh(true);
+}; // after a write without an answer show what is really stored
+const back = () => leave(stack.length - 1),
+  closeAll = () => leave(0);
+$('ov').onclick = closeAll;
+try {
+  tg.BackButton.onClick(back);
+} catch (e) {}
+const btn = (t, act, c = '') => `<button class="btn ${c}" data-a="${esc(act)}">${t}</button>`;
+let F = null,
+  busy = false; // the form on top: {v values, fields(v), save(v), title, del}
+/* field = [key, label, type, extra]: n amount · t text · d date · a long text · c choices [[value, text], ...] · h hint */
+function form(o) {
+  o.id = uid();
+  o.k = Date.now();
+  open(() => {
+    F = o;
+    return (
+      `<h2>${esc(o.title)}</h2>` +
+      o
+        .fields(o.v)
+        .filter(Boolean)
+        .map(([k, l, t, x]) => {
+          const v = o.v[k] ?? '';
+          if (t === 'h') return `<p class="hint">${l}</p>`;
+          if (t === 'c')
+            return `<div class="f"><div class="lb">${l}</div><div class="opt" role="group" aria-label="${esc(l)}">${x.map(([c, n]) => `<button data-a="pick:${esc(k)}" data-v="${esc(c)}" class="${String(v) === String(c) ? 'on' : ''}" aria-pressed="${String(v) === String(c)}">${esc(n)}</button>`).join('')}</div></div>`;
+          const at = `id="f_${k}" data-f="${k}"`;
+          return `<div class="f"><label for="f_${k}">${l}</label>${t === 'a' ? `<textarea ${at} maxlength="500" placeholder="${esc(x || '')}">${esc(v)}</textarea>` : `<input ${at} ${t === 'n' ? `inputmode="decimal" data-n="1" autocomplete="off" ${x === 'big' ? 'class="big"' : ''} placeholder="0"` : t === 'd' ? 'type="date"' : `maxlength="60" placeholder="${esc(x || '')}"`} value="${esc(v)}">`}</div>`;
+        })
+        .join('') +
+      btn(o.ok || 'Saqlash', 'save', 'p') +
+      (o.del ? btn('O‘chirish', 'del', 'd') : '') +
+      btn('Bekor qilish', 'back')
+    );
+  });
+}
+const live3 = s => {
+  let v = plain(s.replace(/[^\d.,]/g, '')).replace(',', '.');
+  const [a, b] = v.split('.');
+  const ai = (a || '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return b !== undefined ? ai + '.' + b.slice(0, 2) : ai;
+};
+sheet.addEventListener('input', e => {
+  const k = e.target.dataset.f;
+  if (!k || !F) return;
+  if (e.target.dataset.n) e.target.value = live3(e.target.value);
+  F.v[k] = e.target.value;
+});
+const pre = n => (n ? live3(String(r2(n))) : '');
+/* wallet choice, plus the second amount when the wallet has another currency */
+const walField = (v, cur, label = 'Qaysi hamyon?') => {
+  const l = DB.w.filter(w => !w.off || w.id === v.w);
+  if (!l.length) return [];
+  const w = rec('w', v.w);
+  return [
+    ['w', label, 'c', [['', 'Hamyonga tegmasin']].concat(l.map(x => [x.id, x.name + (x.cur === 'USD' ? ', $' : '')]))],
+    w && w.cur !== cur && ['wa', `Hamyonda necha ${w.cur === 'USD' ? 'dollar' : 'so‘m'}?`, 'n']
+  ];
+};
+const walVals = async (v, cur, old, a) => {
+  const w = v.w && rec('w', v.w);
+  if (!w) return {};
+  if (w.cur === cur) return { w: w.id };
+  const x = num(v.wa);
+  if (x <= 0) {
+    toast('Hamyondagi summani ham yozing');
+    return null;
+  }
+  if (
+    old &&
+    old.w === w.id &&
+    old.wa === x &&
+    (old.a ?? old.amount) !== a &&
+    !(await ask(`Summa o‘zgardi, hamyondagi summa esa o‘sha: ${money(x, w.cur)}. Shunday qolsinmi?`))
+  )
+    return null;
+  return { w: w.id, wa: x };
+};
+const CUR = [
+  ['UZS', 'so‘m'],
+  ['USD', '$']
+];
+const need = (c, t) => {
+  if (!c) toast(t);
+  return c;
+};
+
+/* ===== 6 forms per record ===== */
+function opForm(t, o) {
+  // expense / income
+  const w0 = live('w')[0],
+    v = o
+      ? { ...o, a: pre(o.a), w: o.w || '', c: o.c, s: o.s || '' }
+      : { a: '', d: today(), c: '', s: '', w: w0 ? w0.id : '', u: w0 ? w0.cur : 'UZS', n: '' };
+  form({
+    title: o ? 'Yozuvni tahrirlash' : t === 'e' ? 'Chiqim' : 'Kirim',
+    v,
+    del: o && (() => delOp(o)),
+    fields: v => {
+      const w = rec('w', v.w),
+        list = cats(t),
+        c = cats(t, true).find(x => x.id === v.c);
+      if (w && w.cur !== v.u) {
+        if (o && v.a) {
+          v.a = '';
+          toast('Valyuta boshqa: summani qayta yozing');
+        }
+        v.u = w.cur;
+      }
+      return [
+        ['a', 'Summa, ' + (v.u === 'USD' ? '$' : 'so‘m'), 'n', 'big'],
+        ['c', 'Bo‘lim', 'c', (c && c.off ? [c] : []).concat(list).map(x => [x.id, x.name])],
+        c && (c.subs || []).length && ['s', c.name + ' ichida', 'c', [['', 'Umumiy']].concat(c.subs.map(x => [x.id, x.name]))],
+        DB.w.length && [
+          'w',
+          'Qaysi hamyon?',
+          'c',
+          DB.w
+            .filter(x => !x.off || x.id === v.w)
+            .map(x => [x.id, x.name + (x.cur === 'USD' ? ', $' : '')])
+            .concat([['', 'Hamyonsiz']])
+        ],
+        !w && ['u', 'Valyuta', 'c', CUR],
+        ['d', 'Sana', 'd'],
+        ['n', 'Izoh', 't', 'Ixtiyoriy']
+      ];
+    },
+    save(v) {
+      const a = num(v.a);
+      if (!need(a > 0, 'Summani yozing') || !need(v.c, 'Bo‘limni tanlang') || !need(v.d, 'Sanani tanlang')) return false;
+      const c = cats(t, true).find(x => x.id === v.c);
+      return saveOp(
+        clean({
+          id: o ? o.id : this.id,
+          k: o ? o.k : this.k,
+          t,
+          d: v.d,
+          a,
+          u: v.u,
+          w: v.w,
+          c: v.c,
+          s: (c.subs || []).some(x => x.id === v.s) ? v.s : '',
+          n: (v.n || '').trim()
+        }),
+        o
+      );
+    }
+  });
+}
+/* the same thing again within 5 minutes (typed twice, or an entry whose answer from Telegram was lost): ask before saving */
+const AGAIN = 5 * 60000;
+let lostAt = 0; // time of the last write without an answer
+async function onceMore(what, times) {
+  if (Date.now() - lostAt < AGAIN) {
+    try {
+      await loadAll();
+    } catch (e) {}
+  }
+  const n = times().filter(t => Date.now() - t < AGAIN).length;
+  return !n || (await ask(`Oxirgi 5 daqiqada xuddi shunday yozuv ${n} marta qo‘shilgan: ${what}. Yana qo‘shilsinmi?`));
+}
+async function saveOp(op, from) {
+  const twin = o => o.id !== op.id && ['t', 'a', 'u', 'r', 'c', 'm'].every(f => o[f] === op[f]);
+  const what = `${{ e: 'chiqim', i: 'kirim', x: 'o‘tkazma', c: 'kredit to‘lovi', 's+': 'omonatni to‘ldirish', 's-': 'omonatdan yechish', sp: 'foiz', 'b+': 'depozit', 'b-': 'brokerdan yechish' }[op.t]}, ${money(op.a, op.u)}`;
+  if (!from && op.t !== 'bb' && !(await onceMore(what, () => DB.ops.filter(twin).map(o => Math.max(o.k, o.v || 0))))) return false;
+  return putOps([op], [], from);
+}
+async function delOp(o) {
+  const s = o.r && rec('s', o.r);
+  if (s && o.t !== 's-' && depBal(s) - o.a < 0) {
+    toast('O‘chirilsa omonat noldan kam bo‘lib qoladi');
+    return false;
+  }
+  return (await ask('Bu yozuv o‘chirilsinmi?')) && putOps([], [o.id], o);
+}
+function refOp(o) {
+  // edit a movement of a credit, deposit or broker
+  if (o.t === 'x') return transferForm(o);
+  if (o.t === 'c') return payCredit(rec('k', o.r), o.m ? 'early' : '', o);
+  if (o.t[0] === 's') return depMove(rec('s', o.r), o.t, o);
+  return brkMove(rec('b', o.r), o.t, o);
+}
+function transferForm(o) {
+  const l = live('w');
+  if (!o && l.length < 2) return toast('Avval kamida ikkita hamyon qo‘shing');
+  const v = o ? { ...o, a: pre(o.a), wa: pre(o.wa) } : { w: l[0].id, w2: l[1].id, a: '', wa: '', d: today() },
+    ch = DB.w.filter(w => !w.off || (o && (w.id === o.w || w.id === o.w2))).map(w => [w.id, w.name]);
+  form({
+    title: 'Hamyonlar orasida o‘tkazish',
+    v,
+    del: o && (() => delOp(o)),
+    fields: v => {
+      const a = rec('w', v.w),
+        b = rec('w', v.w2);
+      return [
+        ['w', 'Qayerdan?', 'c', ch],
+        ['w2', 'Qayerga?', 'c', ch],
+        ['a', 'Summa, ' + (a.cur === 'USD' ? '$' : 'so‘m'), 'n', 'big'],
+        a.cur !== b.cur && ['wa', `Qancha ${b.cur === 'USD' ? 'dollar' : 'so‘m'} bo‘ldi?`, 'n'],
+        ['d', 'Sana', 'd'],
+        ['n', 'Izoh', 't', 'Ixtiyoriy']
+      ];
+    },
+    save(v) {
+      const a = num(v.a),
+        A = rec('w', v.w),
+        B = rec('w', v.w2),
+        x = num(v.wa);
+      if (
+        !need(A !== B, 'Ikki xil hamyon tanlang') ||
+        !need(a > 0, 'Summani yozing') ||
+        !need(v.d, 'Sanani tanlang') ||
+        !need(A.cur === B.cur || x > 0, 'Ikkinchi summani ham yozing')
+      )
+        return false;
+      return saveOp(
+        clean({
+          id: o ? o.id : this.id,
+          k: o ? o.k : this.k,
+          t: 'x',
+          d: v.d,
+          a,
+          u: A.cur,
+          w: A.id,
+          w2: B.id,
+          wa: A.cur === B.cur ? '' : x,
+          n: (v.n || '').trim()
+        }),
+        o
+      );
+    }
+  });
+}
+function walletForm(w) {
+  const v = w ? { name: w.name, cur: w.cur, a: pre(Math.max(0, walBal(w.id))) } : { name: '', cur: 'UZS', a: '' },
+    was = v.a;
+  form({
+    title: w ? 'Hamyonni tahrirlash' : 'Yangi hamyon',
+    v,
+    fields: () => [
+      ['name', 'Nomi', 't', 'Masalan: Naqd, Humo karta'],
+      !w && ['cur', 'Valyuta', 'c', CUR],
+      ['a', 'Hozir unda qancha pul bor?', 'n', 'big']
+    ],
+    save(v) {
+      const n = v.name.trim();
+      if (!need(n, 'Nomini yozing')) return false;
+      const from = w || { id: this.id, cur: v.cur, created: this.k, start: 0 },
+        a = num(v.a),
+        diff = w ? (v.a === was ? 0 : a - walBal(w.id)) : a,
+        now = (w && rec('w', w.id)) || from;
+      return put('w', { ...from, name: n, start: diff ? r2((now.start || 0) + diff) : from.start || 0 }, w);
+    }
+  });
+}
+function creditForm(k) {
+  const v = k
+      ? { ...k, sum: pre(k.sum), n: String(k.n), rate: String(k.rate || ''), pm: pre(k.pm) }
+      : { name: '', cur: 'UZS', sum: '', n: '', rate: '', first: addM(today(), 1), kind: 'a', pm: '' },
+    used = k && opsOf(k.id).length;
+  form({
+    title: k ? 'Kreditni tahrirlash' : 'Yangi kredit',
+    v,
+    fields: v => [
+      ['name', 'Nomi', 't', 'Masalan: Mashina krediti'],
+      !used && ['cur', 'Valyuta', 'c', CUR],
+      ['sum', used ? 'Qo‘shilgan paytdagi qoldiq summa' : 'Hozir qancha qarz qolgan? (foizsiz)', 'n', 'big'],
+      ['n', used ? 'O‘sha paytda necha oy qolgan edi?' : 'Necha oy qolgan?', 'n'],
+      ['rate', 'Yillik foizi', 'n'],
+      ['first', used ? 'O‘sha paytdagi birinchi to‘lov kuni' : 'Keyingi to‘lov kuni', 'd'],
+      [
+        'kind',
+        'To‘lov turi',
+        'c',
+        [
+          ['a', 'Har oy teng'],
+          ['d', 'Kamayib boradi']
+        ]
+      ],
+      v.kind === 'a' && ['pm', 'Bank aytgan oylik to‘lov (bilsangiz)', 'n'],
+      ['', 'Jadval taxminiy tuziladi. Bankdagi aniq summani yozsangiz, hisob o‘shanga moslanadi.', 'h']
+    ],
+    save(v) {
+      const s = num(v.sum),
+        n = Math.round(num(v.n)),
+        rate = num(v.rate),
+        pm = v.kind === 'a' ? num(v.pm) : 0;
+      if (
+        !need(v.name.trim(), 'Nomini yozing') ||
+        !need(s > 0, 'Summani yozing') ||
+        !need(n >= 1 && n <= 480, 'Oylar sonini yozing') ||
+        !need(rate < 200, 'Foizni tekshiring') ||
+        !need(v.first, 'To‘lov kunini tanlang') ||
+        !need(!pm || pm > (s * rate) / 1200, 'Oylik to‘lov foizdan ham kam, tekshiring')
+      )
+        return false;
+      return put(
+        'k',
+        clean({
+          ...(k || { id: this.id, created: this.k }),
+          name: v.name.trim(),
+          cur: v.cur,
+          sum: s,
+          n,
+          rate,
+          first: v.first,
+          kind: v.kind,
+          pm: pm || ''
+        }),
+        k || undefined
+      );
+    }
+  });
+}
+function payCredit(k, early, o) {
+  const c = credit(k),
+    v = o
+      ? { ...o, a: pre(o.a), wa: pre(o.wa), w: o.w || '', m: o.m || 'term' }
+      : {
+          a: early ? '' : pre(c.next.a),
+          d: today(),
+          w: (live('w').find(w => w.cur === k.cur) || {}).id || '',
+          wa: '',
+          m: 'term',
+          n: '',
+          q: ''
+        };
+  form({
+    title: early ? 'Oldindan to‘lash' : 'Kredit to‘lovi',
+    v,
+    del: o && (() => delOp(o)),
+    fields: v => [
+      ['a', 'Summa, ' + (k.cur === 'USD' ? '$' : 'so‘m'), 'n', 'big'],
+      !o && [
+        '',
+        early
+          ? `Qolgan asosiy qarz ${money(c.left, k.cur)}. To‘liq yopish uchun shu summani yozing, bankdagi aniq raqam biroz farq qilishi mumkin.`
+          : `Taxminiy summa. Bankdan yechilgan aniq summani yozing.${c.short ? ` Oldingi to‘lov hisobdan ${money(c.short, k.cur)} kam yozilgan. Hozir o‘shaning qolganini to‘layotgan bo‘lsangiz, pastda “Oldingi to‘lovning qolgani”ni tanlang.` : ''}`,
+        'h'
+      ],
+      !early &&
+        (o ? o.q || c.paidMonths > 1 : c.paidMonths) && [
+          'q',
+          'Qaysi oy uchun?',
+          'c',
+          [
+            ['', 'Yangi oy to‘lovi'],
+            ['1', 'Oldingi to‘lovning qolgani']
+          ]
+        ],
+      early && [
+        'm',
+        'Nima o‘zgarsin?',
+        'c',
+        [
+          ['term', 'Muddat qisqarsin'],
+          ['pay', 'Oylik to‘lov kamaysin']
+        ]
+      ],
+      ...walField(v, k.cur),
+      ['d', 'Sana', 'd'],
+      ['n', 'Izoh', 't', 'Ixtiyoriy'],
+      early && ['', 'Bank oldindan to‘lash uchun shart yoki to‘lov qo‘yishi mumkin, shartnomani tekshiring.', 'h']
+    ],
+    async save(v) {
+      const a = num(v.a),
+        most = (c.left + (o ? o.a : 0)) * (early ? 1 : 1 + (k.rate || 0) / 1200) + 1;
+      if (!need(a > 0, 'Summani yozing') || !need(v.d, 'Sanani tanlang')) return false;
+      if (!need(a <= most * 2, 'Qolgan qarzdan juda ko‘p, summani tekshiring')) return false;
+      if (
+        a > most &&
+        !(await ask(
+          `Bu qolgan qarzdan ${money(a - most + 1, k.cur)} ko‘p. Ortig‘i jarima yoki bank haqi bo‘lsa, “OK” bosing: hammasi xarajatga yoziladi va kredit yopiladi.`
+        ))
+      )
+        return false;
+      const w = await walVals(v, k.cur, o, a);
+      return (
+        w &&
+        saveOp(
+          clean({
+            id: o ? o.id : this.id,
+            k: o ? o.k : this.k,
+            t: 'c',
+            r: k.id,
+            d: v.d,
+            a,
+            u: k.cur,
+            ...w,
+            m: early ? v.m : '',
+            q: !early && v.q ? 1 : '',
+            n: (v.n || '').trim()
+          }),
+          o
+        )
+      );
+    }
+  });
+}
+function depForm(s) {
+  const v = s ? { ...s, start: pre(depBal(s)), rate: String(s.rate || '') } : { name: '', cur: 'UZS', start: '', rate: '', end: '' },
+    was = v.start;
+  form({
+    title: s ? 'Omonatni tahrirlash' : 'Yangi omonat',
+    v,
+    fields: () => [
+      ['name', 'Nomi', 't', 'Masalan: Bankdagi omonat'],
+      !s && ['cur', 'Valyuta', 'c', CUR],
+      ['start', 'Hozir omonatda qancha bor?', 'n', 'big'],
+      ['rate', 'Yillik foizi (bilsangiz)', 'n'],
+      ['end', 'Tugash kuni (bo‘lsa)', 'd']
+    ],
+    save(v) {
+      if (!need(v.name.trim(), 'Nomini yozing')) return false;
+      const from = s || { id: this.id, created: this.k, start: 0 },
+        now = (s && rec('s', s.id)) || from,
+        diff = v.start === was && s ? 0 : num(v.start) - (s ? depBal(now) : 0);
+      return put(
+        's',
+        clean({
+          ...from,
+          name: v.name.trim(),
+          cur: v.cur,
+          start: diff ? r2((now.start || 0) + diff) : from.start || 0,
+          rate: num(v.rate) || '',
+          end: v.end
+        }),
+        s || undefined
+      );
+    }
+  });
+}
+const DEP = { 's+': 'Omonatni to‘ldirish', 's-': 'Omonatdan yechish', sp: 'Foiz qo‘shildi' };
+function depMove(s, t, o) {
+  const bal = depBal(s),
+    v = o
+      ? { ...o, a: pre(o.a), wa: pre(o.wa), w: o.w || '' }
+      : { a: '', d: today(), w: (live('w').find(w => w.cur === s.cur) || {}).id || '', wa: '', n: '' };
+  form({
+    title: DEP[t],
+    v,
+    del: o && (() => delOp(o)),
+    fields: v => [
+      ['a', 'Summa, ' + (s.cur === 'USD' ? '$' : 'so‘m'), 'n', 'big'],
+      t === 's-' && ['', `Omonatda ${money(bal, s.cur)} bor. Muddatidan oldin yechilsa, bank foizni kamaytirishi mumkin.`, 'h'],
+      ...(t === 'sp' ? [] : walField(v, s.cur, t === 's+' ? 'Qaysi hamyondan?' : 'Qaysi hamyonga?')),
+      ['d', 'Sana', 'd'],
+      ['n', 'Izoh', 't', 'Ixtiyoriy']
+    ],
+    async save(v) {
+      const a = num(v.a),
+        after = bal + (t === 's-' ? 1 : -1) * (o ? o.a : 0) + (t === 's-' ? -a : a);
+      if (!need(a > 0, 'Summani yozing') || !need(v.d, 'Sanani tanlang') || !need(after >= 0, 'Omonatdagi puldan ko‘p')) return false;
+      const w = t === 'sp' ? {} : await walVals(v, s.cur, o, a);
+      return w && saveOp(clean({ id: o ? o.id : this.id, k: o ? o.k : this.k, t, r: s.id, d: v.d, a, u: s.cur, ...w, n: (v.n || '').trim() }), o);
+    }
+  });
+}
+function brkForm(b) {
+  const v = b ? { name: b.name, cent: b.cent ? '1' : '' } : { name: '', cent: '', dep: '', wd: '', bal: '' };
+  form({
+    title: b ? 'Brokerni tahrirlash' : 'Yangi broker hisobi',
+    v,
+    fields: v => [
+      ['name', 'Nomi', 't', 'Masalan: Exness, asosiy hisob'],
+      [
+        'cent',
+        'Hisob turi',
+        'c',
+        [
+          ['', 'Dollar'],
+          ['1', 'Sent']
+        ]
+      ],
+      ...(b
+        ? []
+        : [
+            ['dep', 'Shu paytgacha jami qancha kiritgansiz, $', 'n'],
+            ['wd', 'Jami qancha yechib olgansiz, $', 'n'],
+            ['bal', 'Hozirgi balans, ' + (v.cent ? 'sent (hisobda ko‘ringan raqam)' : '$'), 'n'],
+            ['', 'Foyda yoki zarar = hozirgi balans + yechilgan − kiritilgan. Bilmaganingizni bo‘sh qoldiring.', 'h']
+          ])
+    ],
+    async save(v) {
+      if (!need(v.name.trim(), 'Nomini yozing')) return false;
+      const id = b ? b.id : this.id,
+        d = today();
+      if (!(await put('b', clean({ ...(b || { id, created: this.k }), name: v.name.trim(), cent: v.cent ? 1 : '' }), b || undefined))) return false;
+      if (b) return true; // record first: a broken save leaves no movements without a broker, saving again completes it
+      const l = [
+        ['b+', num(v.dep)],
+        ['b-', num(v.wd)],
+        ['bb', v.bal === '' ? -1 : num(v.bal) / (v.cent ? 100 : 1)]
+      ]
+        .filter(x => (x[0] === 'bb' ? x[1] >= 0 : x[1] > 0))
+        .map(([t, a], i) => ({ id: id + i, k: this.k + i, t, r: id, d, a: r2(a), u: 'USD', o: 1, n: 'Boshlang‘ich' }));
+      return !l.length || putOps(l);
+    }
+  });
+}
+const BRK = { 'b+': 'Depozit kiritish', 'b-': 'Yechib olish', bb: 'Balansni yangilash' };
+function brkMove(b, t, o) {
+  const cent = t === 'bb' && b.cent ? 100 : 1,
+    v = o ? { ...o, a: o.a ? pre(o.a * cent) : '0', wa: pre(o.wa), w: o.w || '' } : { a: '', d: today(), w: '', wa: '', n: '' };
+  form({
+    title: BRK[t],
+    v,
+    del: o && (() => delOp(o)),
+    fields: v => [
+      ['a', t === 'bb' ? 'Hisobdagi balans, ' + (cent > 1 ? 'sent' : '$') : 'Summa, $', 'n', 'big'],
+      t === 'bb' && ['', 'Broker ilovasidagi balansni yozing. Shu kuni depozit kiritgan yoki yechgan bo‘lsangiz, avval o‘shani yozing.', 'h'],
+      ...(t === 'bb' ? [] : walField(v, 'USD', t === 'b+' ? 'Qaysi hamyondan?' : 'Qaysi hamyonga?')),
+      ['d', 'Sana', 'd'],
+      ['n', 'Izoh', 't', 'Ixtiyoriy']
+    ],
+    async save(v) {
+      const a = num(v.a) / cent;
+      if (!need(t === 'bb' ? v.a !== '' : a > 0, 'Summani yozing') || !need(v.d, 'Sanani tanlang')) return false;
+      const w = t === 'bb' ? {} : await walVals(v, 'USD', o, a);
+      return (
+        w &&
+        saveOp(
+          clean({
+            id: o ? o.id : this.id,
+            k: o ? o.k : this.k,
+            t,
+            r: b.id,
+            d: v.d,
+            a: r2(a),
+            u: 'USD',
+            ...w,
+            o: (o && o.o) || '',
+            n: (v.n || '').trim()
+          }),
+          o
+        )
+      );
+    }
+  });
+}
+function catForm(kind, c) {
+  const v = { name: c ? c.name : '', subs: c ? (c.subs || []).map(s => s.name).join('\n') : '' };
+  form({
+    title: c ? 'Bo‘limni tahrirlash' : 'Yangi bo‘lim',
+    v,
+    fields: () => [
+      ['name', 'Nomi', 't', 'Masalan: Sport'],
+      ['subs', 'Ichki bo‘limlar, har qatorda bittadan', 'a', 'Masalan:\nZal\nKiyim']
+    ],
+    save(v) {
+      const n = v.name.trim();
+      if (!need(n, 'Nomini yozing')) return false;
+      const old = (c && c.subs) || [],
+        names = [
+          ...new Set(
+            v.subs
+              .split('\n')
+              .map(s => s.trim())
+              .filter(Boolean)
+          )
+        ],
+        keep = names.map(
+          (x, i) => old.find(s => s.name === x) || (old[i] && !names.includes(old[i].name) ? { id: old[i].id, name: x } : { id: uid() + i, name: x })
+        );
+      return put('c', clean({ id: c ? c.id : this.id, kind, name: n, subs: keep, off: (c && c.off) || '' }), c && rec('c', c.id));
+    }
+  });
+}
+function debtForm(d) {
+  const v = d
+    ? { ...d, amount: pre(d.amount), wa: pre(d.wa), w: d.w || '' }
+    : { dir: 'in', name: '', amount: '', cur: 'UZS', date: today(), due: '', note: '', w: '', wa: '' };
+  form({
+    title: d ? 'Qarzni tahrirlash' : 'Yangi qarz',
+    v,
+    fields: v => [
+      [
+        'dir',
+        'Kim kimga qarzdor?',
+        'c',
+        [
+          ['in', 'Men berdim'],
+          ['out', 'Men oldim']
+        ]
+      ],
+      ['name', 'Ism', 't', 'Masalan: Akmal'],
+      ['amount', 'Summa', 'n', 'big'],
+      ['cur', 'Valyuta', 'c', CUR],
+      ...walField(v, v.cur, v.dir === 'in' ? 'Qaysi hamyondan berdingiz?' : 'Qaysi hamyonga tushdi?'),
+      ['date', 'Berilgan sana', 'd'],
+      ['due', 'Qaytarish muddati (bo‘lsa)', 'd'],
+      ['note', 'Izoh', 'a', 'Nima uchun, qanday kelishildi']
+    ],
+    async save(v) {
+      const n = v.name.trim(),
+        a = num(v.amount);
+      if (
+        !need(n, 'Ismni yozing') ||
+        !need(a > 0, 'Summani yozing') ||
+        !need(!v.due || !v.date || v.due >= v.date, 'Muddat berilgan sanadan oldin bo‘lmasin') ||
+        !need(!d || a >= paid(d) - 0.0001 || a >= d.amount, 'Summa qaytarilganidan kam bo‘lmasin') ||
+        !need(!d || v.cur === d.cur || !(d.pays || []).length, 'To‘lovi bor qarzning valyutasi o‘zgarmaydi')
+      )
+        return false;
+      if (
+        !d &&
+        !(await onceMore(`${n}, qarz ${money(a, v.cur)}`, () =>
+          DB.d
+            .filter(x => x.id !== this.id && x.name.toLowerCase() === n.toLowerCase() && x.amount === a && x.cur === v.cur && x.dir === v.dir)
+            .map(x => x.created)
+        ))
+      )
+        return false;
+      const w = await walVals(v, v.cur, d, a);
+      if (!w) return false;
+      const x = {
+        ...(d || { id: this.id, created: this.k, pays: [] }),
+        name: n,
+        amount: a,
+        cur: v.cur,
+        dir: v.dir,
+        date: v.date,
+        due: v.due,
+        note: v.note.trim()
+      };
+      delete x.w;
+      delete x.wa;
+      return put('d', Object.assign(x, w), d || undefined);
+    }
+  });
+}
+function debtPay(d) {
+  const v = { a: '', d: today(), n: '', w: '', wa: '' };
+  form({
+    title: d.dir === 'in' ? 'Menga qaytardi' : 'Men qaytardim',
+    v,
+    fields: v => [
+      ['a', 'Summa, ' + (d.cur === 'USD' ? '$' : 'so‘m'), 'n', 'big'],
+      ['', `Qolgan: ${money(rest(d), d.cur)}. Hammasi bo‘lsa, bo‘sh qoldiring.`, 'h'],
+      ...walField(v, d.cur, d.dir === 'in' ? 'Qaysi hamyonga tushdi?' : 'Qaysi hamyondan?'),
+      ['d', 'Sana', 'd'],
+      ['n', 'Izoh', 't', 'Masalan: naqd, kartaga']
+    ],
+    async save(v) {
+      d = rec('d', d.id) || d;
+      const others = d.pays.filter(p => p.id !== this.id), // saved again after a lost answer: this payment may already be there
+        open = rest({ ...d, pays: others }),
+        a = v.a === '' ? open : num(v.a);
+      if (!need(a > 0, 'Summani yozing') || !need(a <= open + 0.0001, 'Qolgan qarzdan ko‘p: ' + money(open, d.cur))) return false;
+      if (
+        !(await onceMore(`${d.name}, to‘lov ${money(a, d.cur)}`, () =>
+          (rec('d', d.id) || d).pays.filter(p => p.id !== this.id && p.amount === a).map(p => parseInt(p.id.slice(0, 8), 36) || 0)
+        ))
+      )
+        return false;
+      const w = await walVals(v, d.cur);
+      return w && put('d', { ...d, pays: [...others, { id: this.id, amount: a, date: v.d || today(), note: v.n.trim(), ...w }] });
+    }
+  });
+}
+
+/* ===== 7 pages ===== */
+let tab = 'home',
+  filter = 'open',
+  query = '',
+  ym = today().slice(0, 7),
+  openCat = '';
+const big = (n, u, l) => {
+  const t = Math.abs(n) >= 1e12 ? short(n, u) : fmtN(n, u);
+  return `<div class="n num" style="${t.length > 12 ? 'font-size:28px' : ''}">${t} <span>${u === 'USD' ? '$' : 'so‘m'}</span></div><div style="font-size:13.5px;margin-top:3px;overflow-wrap:anywhere">${l}</div>`;
+};
+const tile = (i, t, v, s, act, c = '') =>
+  `<button class="t" data-a="${act}"><span class="h">${S(i)}${t}</span><span class="v num ${c}" style="display:block">${v}</span><span class="m nm" style="display:block">${s}</span></button>`;
+const both = (u, d) => (u || !d ? short(u, 'UZS') : short(d, 'USD')),
+  plus = (u, d, t) => (u && d ? `${t}, + ${num1(money(d, 'USD'))}` : t);
+const row = x =>
+  `<button class="li" data-a="${esc(x.act)}"><span><span class="nm">${esc(x.name)}</span><small class="nm">${dayName(x.d)}${x.sub ? ', ' + esc(x.sub) : ''}</small></span><b class="num ${x.s > 0 ? 'pos' : ''}">${x.s > 0 ? '+' : x.s < 0 ? '−' : ''}${money(x.a, x.u)}</b></button>`;
+const GO = {
+  d: ['swap', 'Qarz berdim yoki oldim', 'Kim, qancha, qachongacha', 'newDebt'],
+  e: ['out', 'Xarajat qildim', 'Masalan: tushlik 45 000', 'add:e'],
+  i: ['inn', 'Pul keldi', 'Masalan: oylik', 'add:i'],
+  w: ['wal', 'Hamyonlarimni kiritaman', 'Naqd, karta va dollar alohida', 'newWallet'],
+  b: ['chart', 'Broker hisobim bor', 'Depozit, balans, foyda va zarar', 'newBroker'],
+  k: ['safe', 'Kredit yoki omonatim bor', 'To‘lov kuni va qoldiq hisobi', 'goMoney']
+};
+const goRow = k =>
+  `<button class="li go" data-a="${GO[k][3]}"><span class="c">${S(GO[k][0])}</span><span><b>${GO[k][1]}</b><small>${GO[k][2]}</small></span></button>`;
+function alertRow() {
+  const l = [];
+  for (const k of live('k')) {
+    const c = credit(k);
+    if (!c.done && c.next) {
+      const n = days(today(), c.next.d);
+      if (n <= 3)
+        l.push([
+          n,
+          k.name,
+          `${n < 0 ? 'to‘lov kuni o‘tdi' : n === 0 ? 'to‘lov kuni bugun' : n + ' kundan keyin to‘lov'}, ${money(c.next.a, k.cur)}`,
+          'credit:' + k.id
+        ]);
+    }
+  }
+  for (const d of DB.d)
+    if (!isDone(d) && d.due) {
+      const n = days(today(), d.due);
+      if (n <= 1)
+        l.push([
+          n,
+          d.name,
+          `${n < 0 ? -n + ' kun o‘tib ketdi' : n === 0 ? 'muddati bugun' : 'muddati ertaga'}, ${money(rest(d), d.cur)}`,
+          'debt:' + d.id
+        ]);
+    }
+  if (!l.length) return '';
+  l.sort((a, b) => a[0] - b[0]);
+  const x = l[0];
+  return `<div class="w"><span><b class="nm" style="display:block">${esc(x[1])}${l.length > 1 ? `, yana ${l.length - 1} ta` : ''}</b><span class="m num nm" style="display:block">${x[2]}</span></span><button class="k" data-a="${esc(x[3])}">Ochish</button></div>`;
+}
+function debtSums() {
+  const r = { in: { UZS: 0, USD: 0, n: 0 }, out: { UZS: 0, USD: 0, n: 0 } };
+  for (const d of DB.d)
+    if (!isDone(d)) {
+      r[d.dir][d.cur] += rest(d);
+      r[d.dir].n++;
+    }
+  return r;
+}
+function homePage() {
+  const W = live('w').map(w => ({ ...w, bal: walBal(w.id) })),
+    D = debtSums(),
+    M = month(today().slice(0, 7)),
+    K = live('k')
+      .map(k => [k, credit(k)])
+      .filter(x => !x[1].done && x[1].next),
+    Z = live('s'),
+    B = live('b').map(b => broker(b)),
+    mn = MON[+today().slice(5, 7) - 1],
+    main = M.UZS.e || M.UZS.i || !(M.USD.e || M.USD.i) ? 'UZS' : 'USD',
+    mm = M[main];
+  const wu = sum(
+      W.filter(w => w.cur === 'UZS'),
+      w => w.bal
+    ),
+    wd = sum(
+      W.filter(w => w.cur === 'USD'),
+      w => w.bal
+    ),
+    onlyUsd = W.length && !W.some(w => w.cur === 'UZS');
+  let line = '',
+    shown = 0;
+  const listed = onlyUsd ? W : W.filter(w => w.cur === 'UZS');
+  for (const w of listed) {
+    const t = `${esc(w.name)} ${num1(short(w.bal, w.cur))}`,
+      len = line.replace(/<[^>]+>/g, '').length;
+    if (shown && len + w.name.length + 14 > (wd && !onlyUsd ? 34 : 44)) break;
+    line += (shown ? ', ' : '') + t;
+    shown++;
+  }
+  if (shown < listed.length) line += `, yana ${listed.length - shown} ta`;
+  if (!onlyUsd && W.some(w => w.cur === 'USD')) line += `, alohida ${num1(money(wd, 'USD'))}`;
+  let used = '',
+    top;
+  const cur = x => (x.UZS || !x.USD ? 'UZS' : 'USD');
+  if (W.length) top = big(onlyUsd ? wd : wu, onlyUsd ? 'USD' : 'UZS', line);
+  else if (D.in.n) {
+    used = 'in';
+    top = big(D.in[cur(D.in)], cur(D.in), plus(D.in.UZS, D.in.USD, `menga qaytadi, ${D.in.n} ta qarz`));
+  } else if (D.out.n) {
+    used = 'out';
+    top = big(D.out[cur(D.out)], cur(D.out), plus(D.out.UZS, D.out.USD, `men qaytaraman, ${D.out.n} ta qarz`));
+  } else if (mm.e || mm.i) top = big(mm.e || mm.i, main, mn.toLowerCase() + (mm.e ? 'da chiqdi' : 'da kirdi'));
+  else top = '<h1>Nimadan boshlaymiz?</h1>';
+  const T = [];
+  if (D.in.n && used !== 'in')
+    T.push(tile('inn', 'Menga qaytadi', both(D.in.UZS, D.in.USD), plus(D.in.UZS, D.in.USD, D.in.n + ' ta qarz'), 'debts:in'));
+  if (D.out.n && used !== 'out')
+    T.push(tile('out', 'Qaytaraman', both(D.out.UZS, D.out.USD), plus(D.out.UZS, D.out.USD, D.out.n + ' ta qarz'), 'debts:out'));
+  if (K.length) {
+    K.sort((a, b) => (a[1].next.d < b[1].next.d ? -1 : 1));
+    const [k, c] = K[0];
+    T.push(
+      tile(
+        'card',
+        'Kredit to‘lovi',
+        short(c.next.a, k.cur),
+        dshow(c.next.d) + ', taxminiy' + (K.length > 1 ? `, yana ${K.length - 1} ta` : ''),
+        'credits'
+      )
+    );
+  }
+  if (Z.length) {
+    const u = sum(
+        Z.filter(s => s.cur === 'UZS'),
+        depBal
+      ),
+      d = sum(
+        Z.filter(s => s.cur === 'USD'),
+        depBal
+      ),
+      e = Z.map(s => s.end)
+        .filter(Boolean)
+        .sort()[0];
+    T.push(
+      tile('safe', 'Omonat', both(u, d), plus(u, d, Z.length > 1 ? Z.length + ' ta omonat' : e ? dshow(e) + 'gacha' : esc(Z[0].name)), 'deposits')
+    );
+  }
+  if (B.length) {
+    const known = B.filter(b => b.known),
+      pl = sum(known, b => b.pl);
+    T.push(
+      tile(
+        'chart',
+        'Brokerlar',
+        short(
+          sum(B, b => b.bal),
+          'USD'
+        ),
+        !known.length
+          ? 'balansni kiriting'
+          : `<span class="num ${pl < 0 ? 'neg' : 'pos'}">${pl < 0 ? 'zarar' : 'foyda'} ${signed(pl, 'USD')}</span>${known.length < B.length ? `, ${B.length - known.length} tasi noaniq` : ''}`,
+        'brokers'
+      )
+    );
+  }
+  let b = '';
+  if (mm.e && mm.i) {
+    const q = mm.i - mm.e;
+    b += `<button data-a="tab:money" style="display:block;width:100%;padding-bottom:9px"><span class="r"><span>${q < 0 ? mn + 'da kam keldi' : mn + 'dan qoldi'}</span><b class="num" style="font-size:18px">${money(Math.abs(q), main)}</b></span><span class="bar" style="display:block"><i style="width:${Math.min(100, (mm.e / mm.i) * 100)}%"></i></span><span class="r m"><span class="num">Chiqdi ${fmtN(mm.e, main)}</span><span class="num">Kirdi ${fmtN(mm.i, main)}</span></span></button>`;
+  } else if ((mm.e || mm.i) && (W.length || used))
+    b += `<button data-a="tab:money" class="r" style="width:100%;min-height:44px"><span>${mn}da ${mm.e ? 'chiqdi' : 'kirdi'}</span><b class="num" style="font-size:18px">${money(mm.e || mm.i, main)}</b></button>`;
+  const rows = feed().slice(0, T.length > 2 ? 2 : 3);
+  b += rows.map(row).join('');
+  const miss = [
+      !DB.d.length && 'd',
+      !DB.ops.some(o => o.t === 'e') && 'e',
+      !W.length && 'w',
+      !B.length && 'b',
+      !(DB.k.length || DB.s.length) && 'k',
+      !DB.ops.some(o => o.t === 'i') && 'i'
+    ].filter(Boolean),
+    add = miss.slice(0, Math.max(0, (T.length > 2 ? 2 : 4) - rows.length));
+  if (add.length) b += (rows.length ? '<div class="sec">Yana nimani yozamiz?</div>' : '') + add.map(goRow).join('');
+  const ini = ((USER.first_name || 'M')[0] + (USER.last_name || '').slice(0, 1)).toUpperCase();
+  return `<div class="r"><button class="o" data-a="tab:set" aria-label="Sozlamalar">${esc(ini)}</button><button class="pill" data-a="${W.length ? 'wallets' : 'newWallet'}">${S('wal')}${W.length ? W.length + ' ta hamyon' : 'Hamyon qo‘shish'}</button><button class="o" data-a="hide" aria-label="Summalarni yashirish yoki ko‘rsatish">${S('eye')}</button></div><div class="bal">${top}</div>
+    <div class="act"><button data-a="add:e">${S('out')}Chiqim</button><button data-a="add:i">${S('inn')}Kirim</button><button data-a="newDebt">${S('swap')}Qarz</button></div>${T.length ? `<div class="g">${T.join('')}</div>` : ''}${alertRow()}<div class="sh">${b}</div>`;
+}
+const FILTERS = [
+  ['open', 'Ochiq'],
+  ['in', 'Menga qaytadi'],
+  ['out', 'Qaytaraman'],
+  ['late', 'Muddati o‘tgan'],
+  ['done', 'Yopilgan'],
+  ['all', 'Hammasi']
+];
+function debtList() {
+  const q = query.trim().toLowerCase();
+  const l = DB.d
+    .filter(
+      d =>
+        (filter === 'all' ||
+          (filter === 'open' && !isDone(d)) ||
+          ((filter === 'in' || filter === 'out') && d.dir === filter && !isDone(d)) ||
+          (filter === 'late' && isLate(d)) ||
+          (filter === 'done' && isDone(d))) &&
+        (!q || (d.name + ' ' + (d.note || '') + ' ' + (d.pays || []).map(p => p.note || '').join(' ')).toLowerCase().includes(q))
+    )
+    .sort(
+      (a, b) =>
+        isDone(a) - isDone(b) ||
+        isLate(b) - isLate(a) ||
+        ((a.due || '9999') < (b.due || '9999') ? -1 : (a.due || '9999') > (b.due || '9999') ? 1 : 0) ||
+        b.created - a.created
+    );
+  if (!l.length)
+    return DB.d.length
+      ? '<div class="empty"><b>Hech narsa topilmadi</b>Boshqa tugma yoki so‘z bilan urinib ko‘ring.</div>'
+      : '<div class="empty"><b>Hozircha qarz yozilmagan</b>Yuqoridagi “Qarz yozish” tugmasini bosing.</div>';
+  return `<div class="box">${l
+    .map(d => {
+      const n = d.due ? days(today(), d.due) : null,
+        t = isDone(d)
+          ? 'yopilgan'
+          : n === null
+            ? 'muddatsiz'
+            : n < 0
+              ? `<span class="tag late">${-n} kun o‘tdi</span>`
+              : n === 0
+                ? '<span class="tag late">bugun</span>'
+                : n <= 3
+                  ? `<span class="tag">${n} kun qoldi</span>`
+                  : dshow(d.due) + 'gacha';
+      return `<button class="li x" data-a="debt:${esc(d.id)}"><span><b class="nm" style="display:block">${esc(d.name)}</b><small>${d.dir === 'in' ? 'menga qaytaradi' : 'men qaytaraman'}, ${t}</small>${d.note ? `<small class="nm">${esc(d.note)}</small>` : ''}</span><span class="e"><b class="num">${money(isDone(d) ? d.amount : rest(d), d.cur)}</b>${paid(d) > 0 && !isDone(d) ? `<small class="num">${fmtN(paid(d), d.cur)} qaytdi</small>` : ''}</span></button>`;
+    })
+    .join('')}</div>`;
+}
+function debtsPage() {
+  const D = debtSums();
+  return `<div class="g">${tile('inn', 'Menga qaytadi', both(D.in.UZS, D.in.USD), plus(D.in.UZS, D.in.USD, D.in.n + ' ta qarz'), 'debts:in')}${tile('out', 'Qaytaraman', both(D.out.UZS, D.out.USD), plus(D.out.UZS, D.out.USD, D.out.n + ' ta qarz'), 'debts:out')}</div><div class="act" style="grid-template-columns:1fr"><button data-a="newDebt" style="height:50px">Qarz yozish</button></div><input class="q" id="q" value="${esc(query)}" placeholder="Ism yoki izoh bo‘yicha qidirish" aria-label="Qidirish"><div class="ch">${FILTERS.map(([k, t]) => `<button class="chip ${filter === k ? 'on' : ''}" data-a="filter:${k}">${t}</button>`).join('')}</div><div class="sh" id="dl">${debtList()}</div>`;
+}
+function moneyPage() {
+  const M = month(ym),
+    [y, m] = ym.split('-'),
+    list = feed().filter(x => x.d.startsWith(ym));
+  let b = '';
+  for (const u of ['UZS', 'USD']) {
+    const c = {};
+    for (const o of DB.ops)
+      if (o.u === u && o.d.startsWith(ym) && (o.t === 'e' || o.t === 'c')) {
+        const k = catOf(o),
+          s = subOf(o) || 'Umumiy';
+        (c[k.id] ||= { name: k.name, a: 0, s: {} }).a += o.a;
+        c[k.id].s[s] = (c[k.id].s[s] || 0) + o.a;
+      }
+    const l = Object.entries(c).sort((a, b) => b[1].a - a[1].a);
+    if (l.length)
+      b +=
+        `<div class="sec">Qayerga ketdi${u === 'USD' ? ', dollarda' : ''}</div>` +
+        l
+          .map(([id, c]) => {
+            const key = u + id,
+              on = openCat === key,
+              subs = Object.entries(c.s);
+            return `<button data-a="cat:${esc(key)}" style="display:block;width:100%;padding:7px 0;min-height:44px" aria-expanded="${on}"><span class="r"><span class="nm">${esc(c.name)}</span><b class="num">${money(c.a, u)}</b></span><span class="bar" style="display:block"><i style="width:${(c.a / l[0][1].a) * 100}%"></i></span>${
+              on
+                ? subs
+                    .sort((a, b) => b[1] - a[1])
+                    .map(
+                      s =>
+                        `<span class="r m" style="padding:3px 0"><span class="nm">${esc(s[0])}</span><span class="num">${money(s[1], u)}</span></span>`
+                    )
+                    .join('')
+                : ''
+            }</button>`;
+          })
+          .join('');
+  }
+  if (list.length) b += '<div class="sec">Yozuvlar</div>' + list.map(row).join('');
+  else b = `<div class="empty"><b>${MON[m - 1]} oyida yozuv yo‘q</b>Chiqim yoki Kirim tugmasini bosing.</div>`;
+  const q = M.UZS.i - M.UZS.e,
+    usd = M.USD.i || M.USD.e;
+  return `<div class="r"><button class="o" data-a="mon:-1" aria-label="Oldingi oy">‹</button><b style="font-size:17px">${MON[m - 1]} ${y}</b><button class="o" data-a="mon:1" aria-label="Keyingi oy" ${ym >= today().slice(0, 7) ? 'disabled style="opacity:.35"' : ''}>›</button></div><div class="bal">${big(q, 'UZS', q < 0 ? 'chiqim kirimdan ko‘p' : 'qoldi')}</div><div class="g">${tile('out', 'Chiqdi', short(M.UZS.e, 'UZS'), usd ? num1('+ ' + money(M.USD.e, 'USD')) : 'kredit to‘lovi bilan', 'add:e')}${tile('inn', 'Kirdi', short(M.UZS.i, 'UZS'), usd ? num1('+ ' + money(M.USD.i, 'USD')) : 'qarz bunga kirmaydi', 'add:i')}</div><div class="act two"><button data-a="add:e" style="height:50px">Chiqim yozish</button><button data-a="add:i" style="height:50px">Kirim yozish</button></div><div class="sh">${b}</div>`;
+}
+function setPage() {
+  const r = (i, t, s, a) =>
+      `<button class="li go x" data-a="${a}"><span class="c">${S(i)}</span><span><b>${t}</b><small>${s}</small></span></button>`,
+    n = p => (live(p).length ? live(p).length + ' ta' : 'hali yo‘q');
+  return `<h1 style="font-size:24px;padding:8px 4px">Sozlamalar</h1><div class="sh"><div class="box">${r('wal', 'Hamyonlar', n('w'), 'wallets')}${r('card', 'Kreditlar', n('k'), 'credits')}${r('safe', 'Omonatlar', n('s'), 'deposits')}${r('chart', 'Brokerlar', n('b'), 'brokers')}</div><div class="box">${r('tag', 'Bo‘limlar', 'Xarajat va daromad turlari', 'cats')}${r('copy', 'Zaxira nusxa', 'Hamma yozuvni ko‘chirib olish yoki tiklash', 'backup')}</div><p class="hint">Yozuvlar Telegram hisobingizda, shu bot xotirasida saqlanadi. Telefon almashsa ham yo‘qolmaydi.${badKeys.length ? ` <b class="neg">${badKeys.length} ta yozuvni o‘qib bo‘lmadi, ular o‘chirilmagan.</b>` : ''}</p></div>`;
+}
+const PAGES = { home: homePage, debts: debtsPage, money: moneyPage, set: setPage };
+function render() {
+  if (!loaded) return;
+  $('app').innerHTML = PAGES[tab]();
+  $('tabs').innerHTML = [
+    ['home', 'home', 'Asosiy'],
+    ['debts', 'swap', 'Qarzlar'],
+    ['money', 'bars', 'Xarajatlar'],
+    ['set', 'set', 'Sozlamalar']
+  ]
+    .map(t => `<button data-a="tab:${t[0]}" class="${tab === t[0] ? 'on' : ''}">${S(t[1])}${t[2]}</button>`)
+    .join('');
+  const q = $('q');
+  if (q)
+    q.oninput = () => {
+      query = q.value;
+      $('dl').innerHTML = debtList();
+    };
+}
+/* list and detail sheets */
+const kv = (a, b, c = '') => `<div class="li"><span class="m">${a}</span><b class="num ${c}">${b}</b></div>`;
+const hist = l => (l.length ? `<div class="sec">Tarix</div><div class="box">${l.map(row).join('')}</div>` : '');
+const histOf = id => {
+  const ids = new Set(opsOf(id).map(o => 'op:' + o.id));
+  return feed().filter(x => ids.has(x.act));
+};
+const LIST = {
+  w: ['Hamyonlar', 'newWallet', 'Hamyon qo‘shish', w => ['wallet:' + w.id, w.cur === 'USD' ? 'dollar' : 'so‘m', money(walBal(w.id), w.cur)]],
+  k: [
+    'Kreditlar',
+    'newCredit',
+    'Kredit qo‘shish',
+    k => {
+      const c = credit(k);
+      return ['credit:' + k.id, c.done ? 'yopilgan' : `keyingi to‘lov ${dshow(c.next.d)}`, money(c.left, k.cur)];
+    }
+  ],
+  s: ['Omonatlar', 'newDep', 'Omonat qo‘shish', s => ['deposit:' + s.id, s.end ? dshow(s.end) + 'gacha' : 'muddatsiz', money(depBal(s), s.cur)]],
+  b: [
+    'Brokerlar',
+    'newBroker',
+    'Broker qo‘shish',
+    b => {
+      const x = broker(b);
+      return ['broker:' + b.id, x.known ? (x.pl < 0 ? 'zarar ' : 'foyda ') + signed(x.pl, 'USD') : 'balansi kiritilmagan', money(x.bal, 'USD')];
+    }
+  ]
+};
+const listSheet = p => () => {
+  const [t, act, add, f] = LIST[p],
+    li = x => {
+      const [a, s, v] = f(x);
+      return `<button class="li x" data-a="${esc(a)}"><span><b class="nm" style="display:block">${esc(x.name)}</b><small class="num">${s}</small></span><b class="num">${v}</b></button>`;
+    },
+    off = DB[p].filter(x => x.off);
+  let h = '';
+  if (p === 'b' && live('b').length) {
+    const l = live('b').map(b => broker(b)),
+      k = l.filter(x => x.known),
+      pl = sum(k, x => x.pl);
+    h = `<div class="box">${kv(
+      'Jami kiritilgan',
+      money(
+        sum(l, x => x.dep),
+        'USD'
+      )
+    )}${kv(
+      'Jami yechilgan',
+      money(
+        sum(l, x => x.wd),
+        'USD'
+      )
+    )}${kv(
+      'Hozir hisoblarda',
+      money(
+        sum(l, x => x.bal),
+        'USD'
+      )
+    )}${k.length ? kv(pl < 0 ? 'Umumiy zarar' : 'Umumiy foyda', signed(pl, 'USD'), pl < 0 ? 'neg' : 'pos') : ''}</div>`;
+  }
+  return `<h2>${t}</h2>${h}${live(p).length ? `<div class="box">${live(p).map(li).join('')}</div>` : '<p class="hint">Hali yozuv yo‘q.</p>'}${off.length ? `<div class="sec">Arxivda</div><div class="box">${off.map(li).join('')}</div>` : ''}${btn(add, act, 'p')}${p === 'w' && live('w').length > 1 ? btn('Hamyonlar orasida o‘tkazish', 'transfer') : ''}${btn('Yopish', 'back')}`;
+};
+const foot = (p, x) =>
+  btn('Tahrirlash', `edit:${p}:${x.id}`) +
+  (x.off ? btn('Arxivdan qaytarish', `off:${p}:${x.id}`) : btn('Arxivga o‘tkazish', `off:${p}:${x.id}`)) +
+  (hasOps(p, x) ? '' : btn('O‘chirish', `rm:${p}:${x.id}`, 'd')) +
+  btn('Yopish', 'back');
+const hasOps = (p, x) =>
+  p === 'w'
+    ? DB.ops.some(o => o.w === x.id || o.w2 === x.id) || DB.d.some(d => d.w === x.id || (d.pays || []).some(q => q.w === x.id))
+    : DB.ops.some(o => o.r === x.id);
+const gone = '<h2>Yozuv topilmadi</h2>' + btn('Yopish', 'back');
+const VIEW = {
+  wallet(id) {
+    const w = rec('w', id);
+    if (!w) return gone;
+    const names = new Set(
+      DB.ops
+        .filter(o => o.w === id || o.w2 === id)
+        .map(o => 'op:' + o.id)
+        .concat(DB.d.filter(d => d.w === id || (d.pays || []).some(p => p.w === id)).map(d => 'debt:' + d.id))
+    );
+    return `<h2>${esc(w.name)}</h2><div class="big num">${money(walBal(id), w.cur)}</div>${hist(
+      feed()
+        .filter(x => names.has(x.act))
+        .slice(0, 30)
+    )}${foot('w', w)}`;
+  },
+  credit(id) {
+    const k = rec('k', id);
+    if (!k) return gone;
+    const c = credit(k);
+    return `<h2>${esc(k.name)}</h2><span class="m">${c.done ? 'Kredit yopilgan' : 'Qolgan asosiy qarz, taxminiy'}</span><div class="big num">${money(c.left, k.cur)}</div>${
+      c.done
+        ? ''
+        : `<div class="box" style="margin-top:10px">${kv('Keyingi to‘lov', money(c.next.a, k.cur))}${kv('To‘lov kuni', dshow(c.next.d))}${kv('Yana necha oy', c.plan.length + ' oy')}${kv('Qolgan foiz', money(c.int, k.cur))}</div>${btn('To‘lov qildim', 'payk:' + id, 'p')}${btn('Oldindan to‘lash', 'early:' + id)}<div class="sec">Taxminiy jadval</div><div class="box">${c.plan
+            .slice(0, 12)
+            .map(x => kv(dshow(x.d), money(x.a, k.cur)))
+            .join('')}</div>${c.plan.length > 12 ? `<p class="hint">Yana ${c.plan.length - 12} ta to‘lov bor.</p>` : ''}`
+    }${hist(histOf(id))}${foot('k', k)}`;
+  },
+  deposit(id) {
+    const s = rec('s', id);
+    if (!s) return gone;
+    const g = depGain(s);
+    return `<h2>${esc(s.name)}</h2><div class="big num">${money(depBal(s), s.cur)}</div><div class="box" style="margin-top:10px">${s.rate ? kv('Yillik foizi', esc(s.rate) + '%') : ''}${kv('Tugash kuni', dshow(s.end))}${g ? kv('Shu kungacha foiz, taxminan', '+' + money(g, s.cur)) : ''}</div>${btn('To‘ldirish', 'dep:s+:' + id, 'p')}${btn('Yechish', 'dep:s-:' + id)}${btn('Foiz qo‘shildi', 'dep:sp:' + id)}${hist(histOf(id))}${foot('s', s)}`;
+  },
+  broker(id) {
+    const b = rec('b', id);
+    if (!b) return gone;
+    const x = broker(b),
+      m = brokerMonth(b),
+      c = n => (n < 0 ? 'neg' : 'pos');
+    return `<h2>${esc(b.name)}</h2><span class="m">${!x.known ? 'Foyda yoki zararni bilish uchun balansni kiriting' : x.pl < 0 ? 'Zarar' : 'Foyda'}</span>${x.known ? `<div class="big num ${c(x.pl)}">${signed(x.pl, 'USD')}</div><span class="m">${x.dep ? `kiritilgan pulning ${fmtN((x.pl / x.dep) * 100, 'USD')}%` : ''}</span>` : ''}
+    <div class="box" style="margin-top:10px">${kv(x.known ? 'Hozirgi balans' : 'Hisobda bo‘lishi kerak', money(x.bal, 'USD'))}${kv('Jami kiritilgan', money(x.dep, 'USD'))}${kv('Jami yechilgan', money(x.wd, 'USD'))}${kv('Shu oyda', m === null ? 'ma’lumot yetarli emas' : signed(m, 'USD'), m === null ? '' : c(m))}${kv('Balans yozilgan kun', x.at ? dshow(x.at) : 'yo‘q')}</div>${btn('Balansni yangilash', 'brk:bb:' + id, 'p')}${btn('Depozit kiritdim', 'brk:b+:' + id)}${btn('Yechib oldim', 'brk:b-:' + id)}${hist(histOf(id))}${foot('b', b)}`;
+  },
+  debt(id) {
+    const d = rec('d', id);
+    if (!d) return gone;
+    const pays = (d.pays || []).slice().sort((a, b) => (b.date < a.date ? -1 : 1));
+    return `<h2>${esc(d.name)}</h2><span class="m">${isDone(d) ? 'Qarz to‘liq yopilgan' : d.dir === 'in' ? 'Menga qaytaradi' : 'Men qaytaraman'}${isLate(d) ? ', muddati o‘tgan' : ''}</span><div class="big num">${money(rest(d), d.cur)}</div><div class="box" style="margin-top:10px">${kv('Jami summa', money(d.amount, d.cur))}${kv('Qaytarilgan', money(paid(d), d.cur))}${kv('Berilgan sana', dshow(d.date))}${kv('Qaytarish muddati', dshow(d.due))}</div>${d.note ? `<div class="note"><span class="m">Izoh</span><br>${esc(d.note)}</div>` : ''}${isDone(d) ? '' : btn('To‘lov yozish', 'payd:' + id, 'p')}
+    ${pays.length ? `<div class="sec">To‘lovlar</div><div class="box">${pays.map(p => `<div class="li x"><span><b>${dshow(p.date)}</b>${p.note ? `<small>${esc(p.note)}</small>` : ''}</span><span class="e"><b class="num">${money(p.amount, d.cur)}</b><button class="neg" style="display:block;margin-left:auto;min-height:44px" data-a="delpay:${esc(id)}:${esc(p.id)}">O‘chirish</button></span></div>`).join('')}</div>` : ''}${btn('Tahrirlash', 'edit:d:' + id)}${btn('Qarzni o‘chirish', 'rm:d:' + id, 'd')}${btn('Yopish', 'back')}`;
+  },
+  cats() {
+    const li = (k, c) =>
+      `<div class="li x"><button style="flex:1;min-width:0;min-height:44px" data-a="ecat:${k}:${esc(c.id)}"><b class="nm" style="display:block">${esc(c.name)}</b><small class="nm m">${(c.subs || []).length ? esc(c.subs.map(s => s.name).join(', ')) : 'ichki bo‘limi yo‘q'}</small></button><button style="min-height:44px;padding:0 6px" class="m" data-a="hcat:${k}:${esc(c.id)}">${c.off ? 'Qaytarish' : 'Yashirish'}</button></div>`;
+    return (
+      `<h2>Bo‘limlar</h2><p class="hint">Bo‘limni bosib nomini va ichki bo‘limlarini o‘zgartiring. Yashirilgani eski yozuvlarda qoladi.</p>` +
+      [
+        ['e', 'Xarajat'],
+        ['i', 'Daromad']
+      ]
+        .map(
+          ([k, t]) =>
+            `<div class="sec">${t}</div><div class="box">${cats(k, true)
+              .map(c => li(k, c))
+              .join('')}</div>${btn(t + ' bo‘limi qo‘shish', 'ncat:' + k)}`
+        )
+        .join('') +
+      btn('Yopish', 'back')
+    );
+  },
+  backup() {
+    return `<h2>Zaxira nusxa</h2><p class="hint">Nusxani ko‘chirib, Telegramda o‘zingizga xabar qilib saqlab qo‘ying. Boshqalarga yubormang.</p>${badKeys.length ? `<p class="hint"><b class="neg">Diqqat: xotiradagi ${badKeys.length} ta buzuq bo‘lak nusxaga kirmaydi.</b></p>` : ''}${copyParts ? `<p class="hint">${copyParts.length > 1 ? `Nusxa ${copyParts.length} qism. Har birini ko‘chirib, alohida xabar qilib yuboring.` : 'Nusxa tayyor, uni ko‘chiring.'}</p>${copyParts.map((x, i) => btn(copyParts.length > 1 ? `${i + 1}-qism${x.done ? ', ko‘chirildi' : 'ni ko‘chirish'}` : x.done ? 'Ko‘chirildi' : 'Nusxani ko‘chirish', 'copy:' + i, x.done ? '' : 'p')).join('')}` : btn('Nusxani ko‘chirib olish', 'exp', 'p')}<div class="sec">Nusxadan tiklash</div><div class="f"><label for="imp">Saqlangan matnni shu yerga qo‘ying (hamma qismini)</label><textarea id="imp" style="min-height:110px"></textarea></div>${btn('Tiklash', 'imp')}${btn('Yopish', 'back')}`;
   }
 };
 
-/* ---------- helpers ---------- */
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const num = s => { const v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return isFinite(v) ? v : 0; };
-const fmtN = (n, cur) => { const r = cur === 'USD' ? Math.round(n * 100) / 100 : Math.round(n);
-  return r.toLocaleString('ru-RU', { maximumFractionDigits: cur === 'USD' ? 2 : 0 }).replace(/,/g, '.'); };
-const money = (n, cur) => cur === 'USD' ? '$' + fmtN(n, cur) : fmtN(n, cur) + ' so‘m';
-const dshow = s => s ? s.split('-').reverse().join('.') : '—';
-const daysTo = s => Math.round((new Date(s) - new Date(today())) / 864e5);
-const paid = d => (d.pays || []).reduce((a, p) => a + p.amount, 0);
-const rest = d => Math.max(0, d.amount - paid(d));
-const isDone = d => rest(d) <= 0.0001;
-const isLate = d => !isDone(d) && d.due && d.due < today();
-function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
-function liveFormat(inp) { inp.addEventListener('input', () => {
-  let v = inp.value.replace(/[^\d.,]/g, '').replace(',', '.'); const [a, b] = v.split('.');
-  const ai = (a || '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  inp.value = b !== undefined ? ai + '.' + b.slice(0, 2) : ai; }); }
-liveFormat($('fAmt')); liveFormat($('pAmt'));
-const ask = (t) => new Promise(r => tg && tg.showConfirm ? tg.showConfirm(t, r) : r(confirm(t)));
-
-/* ---------- state ---------- */
-let debts = [], filter = 'all', query = '', editId = null, viewId = null, fDir = 'in', fCur = 'UZS';
-const FILTERS = [['all','Hammasi'],['open','Ochiq'],['in','Menga qarzdor'],['out','Men qarzdorman'],['late','Muddati o‘tgan'],['done','Yopilgan']];
-
-async function save(d) {
-  try { await store.put(d); return true; }
-  catch (e) { toast(e.message === 'too_big' ? 'Bu yozuv juda katta: izohlarni qisqartiring' : 'Saqlab bo‘lmadi, internetni tekshiring'); return false; }
-}
-
-/* ---------- render ---------- */
-function render() {
-  let inU = 0, inD = 0, outU = 0, outD = 0, late = 0;
-  for (const d of debts) { const r = rest(d);
-    if (d.dir === 'in') d.cur === 'USD' ? inD += r : inU += r; else d.cur === 'USD' ? outD += r : outU += r;
-    if (isLate(d)) late++; }
-  $('sIn').innerHTML = fmtN(inU) + ' <small>so‘m</small>'; $('sInUsd').textContent = inD ? '+ $' + fmtN(inD, 'USD') : '';
-  $('sOut').innerHTML = fmtN(outU) + ' <small>so‘m</small>'; $('sOutUsd').textContent = outD ? '+ $' + fmtN(outD, 'USD') : '';
-  $('sInUsd').style.color = 'var(--green)'; $('sOutUsd').style.color = 'var(--red)';
-  $('sLate').textContent = late + ' ta';
-  const lp = $('sLatePill'); lp.className = 'pill ' + (late ? 'bad' : 'ok'); lp.textContent = late ? 'E’tibor bering' : 'Hammasi joyida';
-
-  $('chips').innerHTML = FILTERS.map(([k, t]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('');
-
-  const q = query.trim().toLowerCase();
-  let arr = debts.filter(d => {
-    if (filter === 'open' && isDone(d)) return false;
-    if ((filter === 'in' || filter === 'out') && (d.dir !== filter || isDone(d))) return false;
-    if (filter === 'late' && !isLate(d)) return false;
-    if (filter === 'done' && !isDone(d)) return false;
-    if (q && !(d.name + ' ' + (d.note || '') + ' ' + (d.pays || []).map(p => p.note).join(' ')).toLowerCase().includes(q)) return false;
-    return true; });
-  arr.sort((a, b) => (isDone(a) - isDone(b)) || (isLate(b) - isLate(a)) ||
-    ((a.due || '9999') < (b.due || '9999') ? -1 : (a.due || '9999') > (b.due || '9999') ? 1 : 0) || (b.created - a.created));
-
-  if (!arr.length) {
-    $('list').innerHTML = debts.length
-      ? `<div class="empty"><div class="big">🔎</div><b>Hech narsa topilmadi</b>Boshqa filtr yoki so‘z bilan urinib ko‘ring.</div>`
-      : `<div class="empty"><div class="big">📒</div><b>Hozircha qarz yozilmagan</b>Pastdagi “Qarz qo‘shish” tugmasini bosing.</div>`;
-    return; }
-  $('list').innerHTML = arr.map(d => {
-    const r = rest(d), done = isDone(d), pct = Math.min(100, d.amount ? paid(d) / d.amount * 100 : 0);
-    let dueTag = '';
-    if (done) dueTag = '<span class="tag done">Yopilgan</span>';
-    else if (d.due) { const n = daysTo(d.due);
-      dueTag = n < 0 ? `<span class="tag late">${-n} kun o‘tdi</span>` : n === 0 ? '<span class="tag soon">Bugun</span>'
-        : n <= 3 ? `<span class="tag soon">${n} kun qoldi</span>` : `<span>Muddat: ${dshow(d.due)}</span>`; }
-    return `<button class="item" data-id="${d.id}">
-      <div class="ava ${d.dir}">${esc((d.name.trim()[0] || '?').toUpperCase())}</div>
-      <div class="mid">
-        <div class="row"><span class="nm">${esc(d.name)}</span><span class="amt ${done ? 'done' : d.dir}">${money(done ? d.amount : r, d.cur)}</span></div>
-        <div class="meta"><span class="tag ${d.dir}">${d.dir === 'in' ? 'Menga qarzdor' : 'Men qarzdorman'}</span>${dueTag}</div>
-        ${d.note ? `<div class="note">📝 ${esc(d.note)}</div>` : ''}
-        ${paid(d) > 0 && !done ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}
-      </div></button>`; }).join('');
-}
-
-/* ---------- sheets ---------- */
-let openSheet = null;
-function show(id) { if (openSheet) $(openSheet).classList.remove('show');
-  openSheet = id; $(id).classList.add('show'); $('ov').classList.add('show');
-  if (tg && tg.BackButton) tg.BackButton.show(); }
-function hide() { if (openSheet) $(openSheet).classList.remove('show'); openSheet = null; $('ov').classList.remove('show');
-  if (tg && tg.BackButton) tg.BackButton.hide(); }
-$('ov').onclick = hide;
-document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => (viewId && openSheet === 'shPay') ? openView(viewId) : hide());
-if (tg && tg.BackButton) tg.BackButton.onClick(() => (viewId && openSheet === 'shPay') ? openView(viewId) : hide());
-
-function setSeg(segId, v) { document.querySelectorAll('#' + segId + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
-function setDir(v) { fDir = v; setSeg('segDir', v);
-  $('dirHint').textContent = v === 'in' ? 'Siz pul bergansiz, u sizga qaytaradi.' : 'Siz pul olgansiz, siz qaytarasiz.'; }
-$('segDir').onclick = e => { const b = e.target.closest('button'); if (b) { setDir(b.dataset.v); haptic(); } };
-$('segCur').onclick = e => { const b = e.target.closest('button'); if (b) { fCur = b.dataset.v; setSeg('segCur', fCur); haptic(); } };
-
-function openForm(d) {
-  editId = d ? d.id : null; $('formTitle').textContent = d ? 'Qarzni tahrirlash' : 'Yangi qarz';
-  setDir(d ? d.dir : 'in'); fCur = d ? d.cur : 'UZS'; setSeg('segCur', fCur);
-  $('fName').value = d ? d.name : ''; $('fAmt').value = d ? fmtN(d.amount, d.cur).replace(/ /g, ' ') : '';
-  $('fDate').value = d ? d.date || '' : today(); $('fDue').value = d ? d.due || '' : ''; $('fNote').value = d ? d.note || '' : '';
-  show('shForm'); if (!d) setTimeout(() => $('fName').focus(), 260);
-}
-$('addBtn').onclick = () => { haptic(); openForm(null); };
-
-$('saveBtn').onclick = async () => {
-  const name = $('fName').value.trim(), amount = num($('fAmt').value);
-  if (!name) return toast('Ismni yozing'); if (amount <= 0) return toast('Summani yozing');
-  if ($('fDue').value && $('fDate').value && $('fDue').value < $('fDate').value) return toast('Muddat berilgan sanadan oldin bo‘lmasin');
-  let d = editId ? debts.find(x => x.id === editId) : null;
-  const data = { name, amount, cur: fCur, dir: fDir, date: $('fDate').value, due: $('fDue').value, note: $('fNote').value.trim() };
-  if (d) Object.assign(d, data); else { d = { id: uid(), created: Date.now(), pays: [], ...data }; debts.push(d); }
-  if (!(await save(d))) return;
-  haptic('ok'); toast(editId ? 'O‘zgartirildi' : 'Qarz qo‘shildi'); render();
-  editId ? openView(d.id) : hide();
+/* ===== 8 actions ===== */
+const view = (n, id) => open(() => VIEW[n](id));
+const A = {
+  tab(t) {
+    tab = t;
+    if (t === 'debts') filter = 'open';
+    render();
+    scrollTo(0, 0);
+  },
+  debts(f) {
+    tab = 'debts';
+    filter = f;
+    render();
+    scrollTo(0, 0);
+  },
+  filter(f) {
+    filter = f;
+    const x = document.querySelector('.ch').scrollLeft;
+    render();
+    document.querySelector('.ch').scrollLeft = x;
+  },
+  hide() {
+    const on = document.body.classList.toggle('hide');
+    try {
+      localStorage.setItem('qarz_hide', on ? '1' : '');
+    } catch (e) {}
+  },
+  mon(n) {
+    ym = addM(ym + '-01', +n).slice(0, 7);
+    render();
+  },
+  cat(k) {
+    openCat = openCat === k ? '' : k;
+    render();
+  },
+  back,
+  add: t => opForm(t),
+  newDebt: () => debtForm(),
+  newWallet: () => walletForm(),
+  newCredit: () => creditForm(),
+  newDep: () => depForm(),
+  newBroker: () => brkForm(),
+  transfer: () => transferForm(),
+  goMoney() {
+    tab = 'set';
+    render();
+  },
+  wallets: () => open(listSheet('w')),
+  credits: () => open(listSheet('k')),
+  deposits: () => open(listSheet('s')),
+  brokers: () => open(listSheet('b')),
+  cats: () => view('cats'),
+  backup: () => {
+    copyParts = null;
+    importParts = {};
+    view('backup');
+  },
+  copy: copyPart,
+  wallet: id => view('wallet', id),
+  credit: id => view('credit', id),
+  deposit: id => view('deposit', id),
+  broker: id => view('broker', id),
+  debt: id => view('debt', id),
+  op(id) {
+    const o = DB.ops.find(x => x.id === id);
+    if (o) o.t === 'e' || o.t === 'i' ? opForm(o.t, o) : refOp(o);
+  },
+  payk: id => payCredit(rec('k', id)),
+  early: id => payCredit(rec('k', id), 'early'),
+  dep: (t, id) => depMove(rec('s', id), t),
+  brk: (t, id) => brkMove(rec('b', id), t),
+  payd: id => debtPay(rec('d', id)),
+  edit(p, id) {
+    ({ w: walletForm, k: creditForm, s: depForm, b: brkForm, d: debtForm })[p](rec(p, id));
+  },
+  ncat: k => catForm(k),
+  ecat: (k, id) =>
+    catForm(
+      k,
+      cats(k, true).find(c => c.id === id)
+    ),
+  async hcat(k, id) {
+    const c = cats(k, true).find(x => x.id === id);
+    if (await run(() => put('c', clean({ ...c, off: c.off ? '' : 1 })))) draw(true);
+  },
+  async off(p, id) {
+    const x = rec(p, id);
+    if (await run(() => put(p, clean({ ...x, off: x.off ? '' : 1 })))) {
+      toast(x.off ? 'Qaytarildi' : 'Arxivga o‘tdi');
+      back();
+      render();
+    }
+  },
+  async rm(p, id) {
+    const x = rec(p, id);
+    if (
+      !(await ask(
+        `“${x.name}” butunlay o‘chirilsinmi? Buni qaytarib bo‘lmaydi.${p === 'd' && (x.w || (x.pays || []).some(q => q.w)) ? ' Hamyonlar qoldig‘i ham o‘zgaradi.' : ''}`
+      ))
+    )
+      return;
+    if (await run(() => drop(p, id))) {
+      toast('O‘chirildi');
+      back();
+      render();
+    }
+  },
+  async delpay(id, pid) {
+    const d = rec('d', id);
+    if ((await ask('Bu to‘lov o‘chirilsinmi?')) && (await run(() => put('d', { ...rec('d', id), pays: d.pays.filter(p => p.id !== pid) })))) {
+      toast('To‘lov o‘chirildi');
+      render();
+      draw(true);
+    }
+  },
+  pick(k, el) {
+    F.v[k] = el.dataset.v;
+    draw(true);
+  },
+  async save() {
+    const f = F;
+    if (await run(() => f.save(f.v))) {
+      f.unsure = false;
+      haptic(1);
+      toast('Saqlandi');
+      back();
+    }
+    render();
+  },
+  async del() {
+    const f = F;
+    if (await run(() => f.del())) {
+      toast('O‘chirildi');
+      back();
+    }
+    render();
+  },
+  retry: () => start(),
+  exp: exportAll,
+  imp: importAll
 };
-
-function openView(id) {
-  const d = debts.find(x => x.id === id); if (!d) return hide(); viewId = id;
-  const r = rest(d), done = isDone(d);
-  const pays = (d.pays || []).slice().sort((a, b) => b.date < a.date ? -1 : 1);
-  $('viewBody').innerHTML = `
-    <div class="dhead"><div class="ava ${d.dir}">${esc((d.name.trim()[0] || '?').toUpperCase())}</div>
-      <div><h2>${esc(d.name)}</h2><span class="tag ${d.dir}">${d.dir === 'in' ? 'Menga qarzdor' : 'Men qarzdorman'}</span>
-      ${isLate(d) ? '<span class="tag late">Muddati o‘tgan</span>' : ''}${done ? '<span class="tag done">Yopilgan</span>' : ''}</div></div>
-    <div class="dbig"><div class="lbl" style="font-size:12.5px;color:var(--muted);font-weight:600">${done ? 'Qarz to‘liq yopilgan' : 'Qolgan qarz'}</div>
-      <div class="rem" style="color:${done ? 'var(--muted)' : d.dir === 'in' ? 'var(--green)' : 'var(--red)'}">${money(r, d.cur)}</div>
-      <div class="kv">
-        <div><span>Jami summa</span>${money(d.amount, d.cur)}</div><div><span>Qaytarilgan</span>${money(paid(d), d.cur)}</div>
-        <div><span>Berilgan sana</span>${dshow(d.date)}</div><div><span>Qaytarish muddati</span>${dshow(d.due)}</div>
-      </div></div>
-    ${d.note ? `<div class="dnote"><b>Izoh</b>${esc(d.note)}</div>` : ''}
-    ${!done ? '<button class="btn pri" id="vPay">＋ To‘lov qo‘shish</button>' : ''}
-    <div class="sec-t"><span>To‘lovlar tarixi</span><span class="hint" style="margin:0">${pays.length} ta</span></div>
-    ${pays.length ? pays.map(p => `<div class="pay"><div><div style="font-weight:600">${dshow(p.date)}</div>
-        ${p.note ? `<div class="pn">${esc(p.note)}</div>` : ''}</div>
-        <div style="text-align:right"><div class="pa">${money(p.amount, d.cur)}</div><button class="x" data-delpay="${p.id}">O‘chirish</button></div></div>`).join('')
-      : '<div class="hint" style="font-size:13.5px">Hali to‘lov bo‘lmagan.</div>'}
-    <div class="btns" style="margin-top:18px">
-      <button class="btn ghost" id="vEdit">✏️ Tahrirlash</button>
-      <button class="btn danger" id="vDel">🗑 Qarzni o‘chirish</button>
-    </div>`;
-  show('shView');
-  const vp = $('vPay'); if (vp) vp.onclick = () => openPay(d);
-  $('vEdit').onclick = () => openForm(d);
-  $('vDel').onclick = async () => { if (!(await ask(`“${d.name}” qarzi butunlay o‘chirilsinmi? Buni qaytarib bo‘lmaydi.`))) return;
-    debts = debts.filter(x => x.id !== d.id); try { await store.del(d.id); } catch (e) {}
-    viewId = null; hide(); render(); toast('O‘chirildi'); };
-  $('viewBody').querySelectorAll('[data-delpay]').forEach(b => b.onclick = async () => {
-    if (!(await ask('Bu to‘lov o‘chirilsinmi?'))) return;
-    d.pays = d.pays.filter(p => p.id !== b.dataset.delpay);
-    if (await save(d)) { render(); openView(d.id); toast('To‘lov o‘chirildi'); } });
+/* one write at a time: a double tap never writes twice */
+async function run(fn) {
+  if (busy) return false;
+  busy = true;
+  sheet.querySelectorAll('.btn').forEach(b => {
+    b.disabled = true;
+  });
+  try {
+    return await fn();
+  } catch (e) {
+    return fail(e);
+  } finally {
+    busy = false;
+    sheet.querySelectorAll('.btn').forEach(b => {
+      b.disabled = false;
+    });
+  }
 }
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]');
+  if (!el || el.disabled || busy) return;
+  const [n, ...a] = el.dataset.a.split(':');
+  if (!A[n]) return;
+  if (!loaded && n !== 'retry') return;
+  haptic();
+  A[n](...a, el);
+});
 
-function openPay(d) {
-  $('pAmt').value = ''; $('pDate').value = today(); $('pNote').value = '';
-  $('pHint').textContent = 'Qolgan: ' + money(rest(d), d.cur);
-  show('shPay'); setTimeout(() => $('pAmt').focus(), 260);
-}
-async function addPay(amount) {
-  const d = debts.find(x => x.id === viewId); if (!d) return;
-  if (amount <= 0) return toast('Summani yozing');
-  const r = rest(d); if (amount > r + 0.0001) return toast('Qolgan qarzdan ko‘p: ' + money(r, d.cur));
-  d.pays = d.pays || []; d.pays.push({ id: uid(), amount, date: $('pDate').value || today(), note: $('pNote').value.trim() });
-  if (!(await save(d))) { d.pays.pop(); return; }
-  haptic('ok'); render(); openView(d.id); toast(isDone(d) ? 'Qarz to‘liq yopildi 🎉' : 'To‘lov qo‘shildi');
-}
-$('paySave').onclick = () => addPay(num($('pAmt').value));
-$('payAll').onclick = () => { const d = debts.find(x => x.id === viewId); d && addPay(rest(d)); };
-
-/* list & filters */
-$('list').onclick = e => { const b = e.target.closest('.item'); if (b) { haptic(); openView(b.dataset.id); } };
-$('chips').onclick = e => { const b = e.target.closest('.chip'); if (b) { filter = b.dataset.f; haptic(); render(); } };
-$('q').oninput = e => { query = e.target.value; render(); };
-
-/* backup */
-$('menuBtn').onclick = () => { $('impBox').style.display = 'none'; show('shMenu'); };
-$('expBtn').onclick = async () => {
-  const txt = JSON.stringify({ app: 'qarzlarim', v: 1, at: new Date().toISOString(), debts });
-  try { await navigator.clipboard.writeText(txt); toast('Nusxa ko‘chirildi: o‘zingizga xabar qilib saqlab qo‘ying'); }
-  catch (e) { $('impBox').style.display = 'block'; $('impText').value = txt; $('impText').select(); toast('Matnni belgilab, ko‘chirib oling'); }
+/* ===== 9 backup ===== */
+/* A Telegram message holds 4096 characters, so the copy is packed (deflate where the phone can) and split into numbered parts:
+   QARZ1|set|part/parts|z or j|base64|check|  Parts are accepted in any order, together or one by one. Old plain JSON copies are accepted too. */
+const PART = 3600;
+let copyParts = null,
+  importParts = {};
+const check = x => {
+  let h = 0;
+  for (let i = 0; i < x.length; i++) h = (h * 31 + x.charCodeAt(i)) >>> 0;
+  return h.toString(36);
 };
-$('impOpen').onclick = () => { $('impText').value = ''; $('impBox').style.display = 'block'; };
-$('impBtn').onclick = async () => {
-  let data; try { data = JSON.parse($('impText').value); } catch (e) { return toast('Matn noto‘g‘ri'); }
-  const list = Array.isArray(data) ? data : data.debts; if (!Array.isArray(list)) return toast('Matn noto‘g‘ri');
-  if (!(await ask(`${list.length} ta yozuv tiklansin? Bir xil yozuvlar yangilanadi, qolganlari qo‘shiladi.`))) return;
-  for (const d of list) { if (!d || !d.id || !d.name) continue;
-    const i = debts.findIndex(x => x.id === d.id); i >= 0 ? debts[i] = d : debts.push(d); await save(d); }
-  hide(); render(); haptic('ok'); toast('Tiklandi');
+const pipe = async (data, stream) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer());
+const to64 = u => {
+  let x = '';
+  for (let i = 0; i < u.length; i += 8192) x += String.fromCharCode(...u.subarray(i, i + 8192));
+  return btoa(x);
 };
+async function exportAll() {
+  let fresh = true;
+  try {
+    await loadAll(); // another device may have written meanwhile
+    render();
+  } catch (e) {
+    fresh = false;
+  }
+  const { ops, d, ...r } = DB;
+  let u = new TextEncoder().encode(
+      JSON.stringify({ app: 'qarzlarim', v: 2, at: new Date().toISOString(), missing: badKeys.length, debts: d, ...r, ops })
+    ),
+    kind = 'j';
+  try {
+    u = await pipe(u, new CompressionStream('deflate'));
+    kind = 'z';
+  } catch (e) {}
+  const all = to64(u),
+    set = uid().slice(-6),
+    n = Math.ceil(all.length / PART);
+  copyParts = Array.from({ length: n }, (_, i) => {
+    const x = all.slice(i * PART, (i + 1) * PART);
+    return { text: `QARZ1|${set}|${i + 1}/${n}|${kind}|${x}|${check(x)}|`, done: false };
+  });
+  draw();
+  if (!fresh) toast('Internet yo‘q: nusxada boshqa qurilmadagi oxirgi yozuvlar bo‘lmasligi mumkin');
+}
+async function copyPart(i) {
+  const x = copyParts[+i],
+    bad = badKeys.length ? ` Diqqat: ${badKeys.length} ta buzuq bo‘lak nusxaga kirmadi` : '';
+  try {
+    await navigator.clipboard.writeText(x.text);
+    x.done = true;
+    draw(true);
+    toast(
+      (copyParts.length > 1
+        ? `${+i + 1}-qism ko‘chirildi. O‘zingizga alohida xabar qilib yuboring.`
+        : 'Nusxa olindi. O‘zingizga xabar qilib saqlang.') + bad
+    );
+  } catch (e) {
+    const t = $('imp');
+    t.value = x.text;
+    t.select();
+    toast('Matnni belgilab, ko‘chirib oling.' + bad);
+  }
+}
+async function readCopy(raw) {
+  // -> object, or null after telling the user what is missing
+  if (/^\s*[[{]/.test(raw)) {
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      toast('Matn to‘liq emas yoki buzilgan');
+      return null;
+    }
+  }
+  let seen = 0,
+    set = '';
+  for (const [, id, i, n, kind, x, c] of raw.replace(/\s+/g, '').matchAll(/QARZ1\|(\w+)\|(\d+)\/(\d+)\|([zj])\|([A-Za-z0-9+/=]+)\|(\w+)\|/g)) {
+    if (check(x) !== c) continue;
+    const s = (importParts[id] ||= { n: +n, kind, p: {} });
+    s.p[+i] = x;
+    set = id;
+    seen++;
+  }
+  if (!seen) {
+    toast('Matn noto‘g‘ri yoki to‘liq emas');
+    return null;
+  }
+  const s = importParts[set],
+    miss = Array.from({ length: s.n }, (_, i) => i + 1).filter(i => !s.p[i]);
+  if (miss.length) {
+    $('imp').value = '';
+    toast(`${s.n - miss.length} ta qism olindi. Endi ${miss.join(', ')}-qismni qo‘ying`);
+    return null;
+  }
+  try {
+    let u = Uint8Array.from(atob(Array.from({ length: s.n }, (_, i) => s.p[i + 1]).join('')), c => c.charCodeAt(0));
+    if (s.kind === 'z') u = await pipe(u, new DecompressionStream('deflate'));
+    return JSON.parse(new TextDecoder().decode(u));
+  } catch (e) {
+    toast('Nusxani ochib bo‘lmadi');
+    return null;
+  }
+}
+async function importAll() {
+  let x = await readCopy($('imp').value);
+  if (!x) return;
+  if (Array.isArray(x)) x = { debts: x };
+  if (!Array.isArray(x.debts)) return toast('Matn noto‘g‘ri');
+  const sets = {};
+  let bad = 0;
+  const take = (l, f) =>
+    (Array.isArray(l) ? l : [])
+      .map(r => {
+        const o = r && okId(r.id) ? f(r) : null;
+        if (!o) bad++;
+        return o;
+      })
+      .filter(Boolean);
+  sets.d = take(x.debts, NORM.d);
+  for (const p of ['w', 'k', 's', 'b', 'c']) sets[p] = take(x[p], NORM[p]);
+  const ops = take(x.ops, NORM.op).filter(o => !o.x),
+    n = sum(Object.values(sets), l => l.length) + ops.length;
+  if (!n) return toast('Nusxada yaroqli yozuv topilmadi');
+  if (
+    !(await ask(
+      `${n} ta yozuv tiklansinmi?${bad ? ` ${bad} ta yozuv buzuq, ular olinmaydi.` : ''}${x.missing ? ' Bu nusxa olinganda ham to‘liq bo‘lmagan.' : ''} Bir xil yozuvlar nusxadagi holatiga qaytadi, qolganlari joyida qoladi.`
+    ))
+  )
+    return;
+  const ok = await run(async () => {
+    for (const p in sets) for (const r of sets[p]) if (!(await put(p, r, undefined, true))) return false;
+    const plainOp = ({ v, ...o } = {}) => o;
+    return putOps(ops.filter(o => !same(plainOp(o), plainOp(latest.get(o.id)))));
+  });
+  render();
+  if (ok) {
+    haptic(1);
+    closeAll();
+    toast(bad ? `Tiklandi, ${bad} ta buzuq yozuv olinmadi` : 'Tiklandi');
+  } else toast('Hammasi tiklanmadi. Qayta bosing, takror yozilmaydi');
+}
 
-/* start */
-if (ME) $('myId').textContent = 'Telegram ID raqamingiz: ' + ME;
-if (LOCKED) { document.body.innerHTML = '<div class="empty" style="padding-top:30vh"><div class="big">🔒</div><b>Bu shaxsiy bot</b>Bu ilova faqat egasi uchun.</div>'; throw new Error('locked'); }
-(async () => { try { debts = await store.all(); } catch (e) { toast('Yozuvlarni yuklab bo‘lmadi'); } render(); })();
+/* ===== 10 start ===== */
+function look() {
+  const dark = tg.colorScheme === 'dark';
+  document.body.classList.toggle('dark', dark);
+  const inset = tg.isFullscreen ? ((tg.safeAreaInset || {}).top || 0) + ((tg.contentSafeAreaInset || {}).top || 0) : 0;
+  document.documentElement.style.setProperty('--top', inset + 'px');
+  if (tg.viewportStableHeight) document.documentElement.style.setProperty('--vh', tg.viewportStableHeight + 'px');
+  try {
+    tg.setHeaderColor(dark ? '#24386b' : '#5d8df5');
+    tg.setBackgroundColor(dark ? '#191c28' : '#eef4ff');
+  } catch (e) {}
+}
+let refreshing = false;
+async function refresh(tell) {
+  if (!loaded || busy || refreshing) return;
+  refreshing = true;
+  try {
+    if (await loadAll()) {
+      render();
+      if (stack.length && !F) draw(true);
+      if (tell) toast('Ro‘yxatni tekshiring. Yozuv yo‘q bo‘lsa, bir daqiqa kutib qayta yozing');
+    }
+  } catch (e) {
+    toast('Yangilab bo‘lmadi, oldingi holat ko‘rinib turibdi');
+  } finally {
+    refreshing = false;
+  }
+}
+const wake = () => {
+  if (!document.hidden && Date.now() - loadedAt > 20000) refresh();
+}; // another device may have written while this page was in the background
+document.addEventListener('visibilitychange', wake);
+async function start() {
+  $('app').innerHTML = '<div class="empty"><b>Yuklanmoqda</b></div>';
+  try {
+    await loadAll();
+    render();
+    if (badKeys.length) toast(`${badKeys.length} ta yozuvni o‘qib bo‘lmadi`);
+  } catch (e) {
+    $('app').innerHTML =
+      `<div class="empty"><b>${e.message === 'old_telegram' ? 'Telegram ilovasini yangilang' : 'Yozuvlarni yuklab bo‘lmadi'}</b>${e.message === 'old_telegram' ? 'Bu versiya yozuvlarni saqlay olmaydi.' : 'Yozuvlaringiz o‘chirilmagan. Internetni tekshirib, qayta urinib ko‘ring.'}${btn('Qayta urinish', 'retry', 'p')}</div>`;
+  }
+}
+try {
+  if (localStorage.getItem('qarz_hide')) document.body.classList.add('hide');
+} catch (e) {}
+tg.ready();
+tg.expand();
+look();
+['themeChanged', 'viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged'].forEach(n => {
+  try {
+    tg.onEvent(n, look);
+  } catch (e) {}
+});
+try {
+  tg.onEvent('activated', wake);
+} catch (e) {}
+start();
 </script>
 </body>
 </html>
