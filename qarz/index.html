@@ -14,7 +14,7 @@
     Movements (ops) share chunks t_<device>_<number>. A device writes only its own chunks; an edit is a newer copy of the op (greater v), a deletion a mark {id, x: 1, v};
     the greatest v of an id wins at loading. Every balance is computed from records and ops, never stored. v1 reads only d_, so going back to v1 loses nothing. -->
 <style>
-:root{--ink:#17131f;--a:#5d8df5;--b:#b9d2ff;--tile:rgba(255,255,255,.55);--sheet:#eef4ff;--m:#33476f;--bar:#2f62d9;--line:#cddcf6;--sel:#d5e3ff;
+:root{color-scheme:light;--ink:#17131f;--a:#5d8df5;--b:#b9d2ff;--tile:rgba(255,255,255,.55);--sheet:#eef4ff;--m:#33476f;--bar:#2f62d9;--line:#cddcf6;--sel:#d5e3ff;
   --btn:#17131f;--btnt:#fff;--nav:#fff;--field:#fff;--warn:#fff0cf;--warnt:#17131f;--warnm:#6a4a08;--pos:#0a6b45;--neg:#b3261e;--shadow:0 6px 20px rgba(23,19,31,.14)}
 body.dark{--ink:#fff;--a:#24386b;--b:#10131f;--tile:rgba(255,255,255,.1);--sheet:#191c28;--m:#a9b3cc;--bar:#7ea6ff;--line:#2c3142;--sel:#34406a;
   --btn:#fff;--btnt:#141726;--nav:#262a3a;--field:#232737;--warn:#ffd88f;--warnt:#141726;color-scheme:dark;--warnm:#5e4510;--pos:#4ade9b;--neg:#ff8a80;--shadow:0 6px 20px rgba(0,0,0,.4)}
@@ -382,6 +382,7 @@ async function loadAll() {
 }
 const FAILS = {
   too_big: 'Bu yozuv juda katta: izohni qisqartiring',
+  bad: 'Summa juda katta yoki noto‘g‘ri, tekshirib qayta yozing',
   full: 'Telegram xotirasi to‘ldi. Sozlamalardan nusxa oling',
   timeout: 'Telegram javob bermadi, saqlangani noma’lum. Shu oynada “Saqlash”ni yana bosing',
   moved: 'Bu yozuv boshqa qurilmada o‘zgargan. Oynani yopib, yozuvni qayta oching',
@@ -439,6 +440,8 @@ function merge3(old, next, now) {
   }
   return out;
 }
+/* a sum the reading side would refuse must not be written: it would be lost although "Saqlandi" was shown */
+const tooBig = x => Object.values(x).some(v => (typeof v === 'number' ? Math.abs(v) > 1e15 : Array.isArray(v) && v.some(y => y && typeof y === 'object' && tooBig(y))));
 /* one record. old = the record the form was opened with; force = take rec as it is (restore) */
 const put = (p, rec, old = DB[p].find(x => x.id === rec.id), force) => oneByOne(() => putNow(p, rec, old, force));
 async function putNow(p, rec, old, force) {
@@ -470,6 +473,7 @@ async function putNow(p, rec, old, force) {
       if (n) DB.d = DB.d.map(x => (x.id === n.id ? n : x));
       throw new Error('overpaid');
     }
+    if (tooBig(out) || !NORM[p](out)) throw new Error('bad');
     const str = JSON.stringify(out);
     if (str.length > REC_LIMIT) throw new Error('too_big');
     if (!(await setKey(key, str, !raw))) throw new Error('verify');
@@ -518,6 +522,7 @@ const putOps = (list, del = [], from) => oneByOne(() => putOpsNow(list, del, fro
 async function putOpsNow(list, del, from) {
   try {
     if (!loaded) throw new Error('not_loaded');
+    if (list.some(o => tooBig(o) || !NORM.op(o))) throw new Error('bad');
     if (from) {
       await loadAll();
       const now = latest.get(from.id);
@@ -1598,22 +1603,17 @@ function homePage() {
   }
   if (shown < listed.length) line += `, yana ${listed.length - shown} ta`;
   if (!onlyUsd && W.some(w => w.cur === 'USD')) line += `, alohida ${num1(money(wd, 'USD'))}`;
-  let used = '',
-    top;
-  const cur = x => (x.UZS || !x.USD ? 'UZS' : 'USD');
-  if (W.length) top = big(onlyUsd ? wd : wu, onlyUsd ? 'USD' : 'UZS', line);
-  else if (D.in.n) {
-    used = 'in';
-    top = big(D.in[cur(D.in)], cur(D.in), plus(D.in.UZS, D.in.USD, `menga qaytadi, ${D.in.n} ta qarz`));
-  } else if (D.out.n) {
-    used = 'out';
-    top = big(D.out[cur(D.out)], cur(D.out), plus(D.out.UZS, D.out.USD, `men qaytaraman, ${D.out.n} ta qarz`));
-  } else if (mm.e || mm.i) top = big(mm.e || mm.i, main, mn.toLowerCase() + (mm.e ? 'da chiqdi' : 'da kirdi'));
-  else top = '<h1>Nimadan boshlaymiz?</h1>';
+  /* the big figure is only money that is really there: debts and month figures never take its place */
+  const fresh = !DB.d.length && !DB.ops.length && !DB.k.length && !Z.length && !B.length;
+  const top = W.length
+    ? big(onlyUsd ? wd : wu, onlyUsd ? 'USD' : 'UZS', line)
+    : fresh
+      ? '<h1>Nimadan boshlaymiz?</h1>'
+      : '<button data-a="newWallet" style="width:100%;text-align:center"><b style="display:block;font-size:22px;letter-spacing:-.02em;padding:4px 0 3px">Qo‘lingizda qancha pul bor?</b><span style="font-size:13.5px">Hamyon qo‘shing, bor pulingiz shu yerda chiqadi</span></button>';
   const T = [];
-  if (D.in.n && used !== 'in')
+  if (D.in.n)
     T.push(tile('inn', 'Menga qaytadi', both(D.in.UZS, D.in.USD), plus(D.in.UZS, D.in.USD, D.in.n + ' ta qarz'), 'debts:in'));
-  if (D.out.n && used !== 'out')
+  if (D.out.n)
     T.push(tile('out', 'Qaytaraman', both(D.out.UZS, D.out.USD), plus(D.out.UZS, D.out.USD, D.out.n + ' ta qarz'), 'debts:out'));
   if (K.length) {
     K.sort((a, b) => (a[1].next.d < b[1].next.d ? -1 : 1));
@@ -1666,14 +1666,14 @@ function homePage() {
   if (mm.e && mm.i) {
     const q = mm.i - mm.e;
     b += `<button data-a="tab:money" style="display:block;width:100%;padding-bottom:9px"><span class="r"><span>${q < 0 ? mn + 'da kam keldi' : mn + 'dan qoldi'}</span><b class="num" style="font-size:18px">${money(Math.abs(q), main)}</b></span><span class="bar" style="display:block"><i style="width:${Math.min(100, (mm.e / mm.i) * 100)}%"></i></span><span class="r m"><span class="num">Chiqdi ${fmtN(mm.e, main)}</span><span class="num">Kirdi ${fmtN(mm.i, main)}</span></span></button>`;
-  } else if ((mm.e || mm.i) && (W.length || used))
+  } else if (mm.e || mm.i)
     b += `<button data-a="tab:money" class="r" style="width:100%;min-height:44px"><span>${mn}da ${mm.e ? 'chiqdi' : 'kirdi'}</span><b class="num" style="font-size:18px">${money(mm.e || mm.i, main)}</b></button>`;
   const rows = feed().slice(0, T.length > 2 ? 2 : 3);
   b += rows.map(row).join('');
   const miss = [
       !DB.d.length && 'd',
       !DB.ops.some(o => o.t === 'e') && 'e',
-      !W.length && 'w',
+      fresh && 'w',
       !B.length && 'b',
       !(DB.k.length || DB.s.length) && 'k',
       !DB.ops.some(o => o.t === 'i') && 'i'
@@ -1784,7 +1784,13 @@ function setPage() {
   const r = (i, t, s, a) =>
       `<button class="li go x" data-a="${a}"><span class="c">${S(i)}</span><span><b>${t}</b><small>${s}</small></span></button>`,
     n = p => (live(p).length ? live(p).length + ' ta' : 'hali yo‘q');
-  return `<h1 style="font-size:24px;padding:8px 4px">Sozlamalar</h1><div class="sh"><div class="box">${r('wal', 'Hamyonlar', n('w'), 'wallets')}${r('card', 'Kreditlar', n('k'), 'credits')}${r('safe', 'Omonatlar', n('s'), 'deposits')}${r('chart', 'Brokerlar', n('b'), 'brokers')}</div><div class="box">${r('tag', 'Bo‘limlar', 'Xarajat va daromad turlari', 'cats')}${r('copy', 'Zaxira nusxa', 'Hamma yozuvni ko‘chirib olish yoki tiklash', 'backup')}</div><p class="hint">Yozuvlar Telegram hisobingizda, shu bot xotirasida saqlanadi. Telefon almashsa ham yo‘qolmaydi.${badKeys.length ? ` <b class="neg">${badKeys.length} ta yozuvni o‘qib bo‘lmadi, ular o‘chirilmagan.</b>` : ''}</p></div>`;
+  return `<h1 style="font-size:24px;padding:8px 4px">Sozlamalar</h1><div class="sh"><div class="f"><div class="lb">Ko‘rinish</div><div class="opt" role="group" aria-label="Ko‘rinish">${[
+    ['auto', 'Avtomatik'],
+    ['day', 'Kunduzgi'],
+    ['night', 'Tungi']
+  ]
+    .map(([k, t]) => `<button data-a="theme:${k}" class="${theme === k ? 'on' : ''}" aria-pressed="${theme === k}">${t}</button>`)
+    .join('')}</div></div><div class="box">${r('wal', 'Hamyonlar', n('w'), 'wallets')}${r('card', 'Kreditlar', n('k'), 'credits')}${r('safe', 'Omonatlar', n('s'), 'deposits')}${r('chart', 'Brokerlar', n('b'), 'brokers')}</div><div class="box">${r('tag', 'Bo‘limlar', 'Xarajat va daromad turlari', 'cats')}${r('copy', 'Zaxira nusxa', 'Hamma yozuvni ko‘chirib olish yoki tiklash', 'backup')}</div><p class="hint">Yozuvlar Telegram hisobingizda, shu bot xotirasida saqlanadi. Telefon almashsa ham yo‘qolmaydi.${badKeys.length ? ` <b class="neg">${badKeys.length} ta yozuvni o‘qib bo‘lmadi, ular o‘chirilmagan.</b>` : ''}</p></div>`;
 }
 const PAGES = { home: homePage, debts: debtsPage, money: moneyPage, set: setPage };
 function render() {
@@ -1979,6 +1985,14 @@ const A = {
     try {
       localStorage.setItem('qarz_hide', on ? '1' : '');
     } catch (e) {}
+  },
+  theme(t) {
+    theme = t;
+    try {
+      localStorage.setItem('qarz_theme', t);
+    } catch (e) {}
+    look();
+    render();
   },
   mon(n) {
     ym = addM(ym + '-01', +n).slice(0, 7);
@@ -2264,8 +2278,12 @@ async function importAll() {
 }
 
 /* ===== 10 start ===== */
+let theme = 'auto'; // auto = as in Telegram, day, night; kept on this device
+try {
+  theme = ['day', 'night'].find(x => x === localStorage.getItem('qarz_theme')) || 'auto';
+} catch (e) {}
 function look() {
-  const dark = tg.colorScheme === 'dark';
+  const dark = theme === 'auto' ? tg.colorScheme === 'dark' : theme === 'night';
   document.body.classList.toggle('dark', dark);
   const inset = tg.isFullscreen ? ((tg.safeAreaInset || {}).top || 0) + ((tg.contentSafeAreaInset || {}).top || 0) : 0;
   document.documentElement.style.setProperty('--top', inset + 'px');
